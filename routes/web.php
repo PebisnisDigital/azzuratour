@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 require_once base_path('app/Support/AzzuraCms.php');
 require_once base_path('app/Support/AzzuraAffiliate.php');
 require_once base_path('app/Support/AzzuraFinance.php');
+require_once base_path('app/Support/AzzuraSite.php');
 Route::view('/', 'home');
 Route::get('/program/{slug}', function (string $slug) {
     $programs = AzzuraCms::published('program');
@@ -77,7 +78,10 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     });
     Route::get('/withdrawals',function(){return view('admin.panel',['page'=>'withdrawals','withdrawals'=>DB::table('commission_withdrawals')->join('affiliate_accounts','affiliate_accounts.id','=','commission_withdrawals.affiliate_id')->join('affiliate_applications','affiliate_applications.id','=','affiliate_accounts.application_id')->select('commission_withdrawals.*','affiliate_applications.name','affiliate_applications.whatsapp','affiliate_accounts.code')->orderByDesc('commission_withdrawals.id')->paginate(30)]);});
     Route::post('/withdrawals/{id}',function(Request $r,$id){AzzuraFinance::updateWithdrawal($r,(int)$id);return redirect('/admin/withdrawals')->with('success','Status pencairan diperbarui.');})->whereNumber('id');
-    Route::get('/settings',fn()=>view('admin.panel',['page'=>'settings']));
+    Route::get('/settings',fn()=>view('admin.panel',['page'=>'settings','site'=>AzzuraSite::all(),'groups'=>AzzuraSite::groups(),'imageFields'=>AzzuraSite::images()]));
+    Route::post('/settings/text/{group}',function(Request $r,$group){AzzuraSite::save($r,$group);return redirect('/admin/settings#'.$group)->with('success','Pengaturan website tersimpan.');});
+    Route::post('/settings/image/{key}',function(Request $r,$key){AzzuraSite::saveImage($r,$key);return redirect('/admin/settings#media')->with('success','Gambar website berhasil diperbarui.');});
+    Route::post('/settings/image/{key}/reset',function($key){AzzuraSite::resetImage($key);return redirect('/admin/settings#media')->with('success','Gambar awal dipulihkan.');});
 });
 
 Route::get('/r/{code}',function(Request $r,$code){

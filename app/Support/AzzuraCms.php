@@ -26,7 +26,7 @@ class AzzuraCms {
     public static function media(Request $request, string $file) {
         abort_unless(preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)$~i',$file),404);
         $media=DB::table('cms_media')->where('filename',$file)->first(); abort_unless($media,404);
-        $public=false;
+        $public=AzzuraSite::publicImage($file);
         foreach(DB::table('cms_items')->where('published',true)->whereIn('kind',['program','photo','article'])->pluck('payload') as $json) {
             $p=json_decode($json,true);
             if(($p['poster']??null)===$file || ($p['file']??null)===$file){$public=true;break;}
