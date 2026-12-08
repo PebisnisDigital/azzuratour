@@ -1,0 +1,44 @@
+name: Install pinned Azzura project skills
+on:
+  push:
+    branches: [setup/azzura-design-skills]
+permissions:
+  contents: write
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vendor selected upstream skills without executing third-party scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          git clone --quiet --no-checkout https://github.com/pbakaus/impeccable.git "$temp/impeccable"
+          git -C "$temp/impeccable" checkout --quiet --detach 9196bd73e0dd7c6b949ace432922ed1fbc1236e8
+          git clone --quiet --no-checkout https://github.com/coreyhaines31/marketingskills.git "$temp/marketing"
+          git -C "$temp/marketing" checkout --quiet --detach b985a4d730746020a35e0cc5b40b41ce09b296d4
+          mkdir -p .agents/skills .agents/licenses .impeccable
+          cp -a "$temp/impeccable/.agents/skills/impeccable" .agents/skills/
+          for name in cro copy-editing copywriting seo-audit product-marketing; do
+            cp -a "$temp/marketing/skills/$name" .agents/skills/
+          done
+          cp "$temp/impeccable/LICENSE" .agents/licenses/impeccable-LICENSE
+          cp "$temp/marketing/LICENSE" .agents/licenses/marketingskills-LICENSE
+          if [ -f "$temp/impeccable/NOTICE" ]; then cp "$temp/impeccable/NOTICE" .agents/licenses/impeccable-NOTICE; fi
+          printf '{"telemetry":false}\n' > .impeccable/config.json
+          for name in impeccable cro copy-editing copywriting seo-audit product-marketing; do
+            test -s ".agents/skills/$name/SKILL.md"
+            echo "INSTALLED $name"
+          done
+          test -s .agents/skills/impeccable/reference/audit.md
+          test -s .agents/skills/impeccable/reference/polish.md
+          test -s .agents/skills/impeccable/reference/adapt.md
+          test -s .agents/skills/impeccable/reference/optimize.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .agents .impeccable
+          git commit -m "Install pinned Impeccable and marketing skills for Azzura"
+          git push origin HEAD:setup/azzura-design-skills
