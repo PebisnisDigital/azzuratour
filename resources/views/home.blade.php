@@ -71,6 +71,23 @@ body{font-size:16px;line-height:1.7}
 .hero-light .hero-azzura-landscape:after{background:linear-gradient(180deg,#FAF4E6 0%,#FAF4E6b8 7%,#FAF4E633 17%,#FAF4E600 30%,#FAF4E600 94%,#FAF4E620 100%)}
 .hero-light .hero-planner-wrap{margin-top:-30px}
 @media(max-width:760px){.hero-light .hero-azzura-landscape{height:auto;aspect-ratio:1672/941;margin-top:10px}.hero-light .hero-azzura-landscape .hero-panorama{object-fit:contain;object-position:center}.hero-light .hero-azzura-landscape:after{background:linear-gradient(180deg,#FAF4E6 0%,#FAF4E655 8%,transparent 21%)}.hero-light .hero-planner-wrap{margin-top:0}}
+
+/* Full viewport photographic hero with compositor-friendly scroll parallax. */
+.hero.hero-light.hero-fullscreen{padding:0 0 24px;background:var(--cream);overflow:hidden}
+.hero-fullscreen .hero-stage{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-start;justify-content:center;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,var(--cream) 0%,var(--beige) 65%,var(--brown) 100%)}
+.hero-fullscreen .hero-stage .hero-azzura-landscape{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto;margin:0;z-index:0;overflow:hidden;background:transparent}
+.hero-fullscreen .hero-stage .hero-panorama{position:absolute;inset:-7% 0 auto;width:100%;height:114%;object-fit:cover;object-position:center 68%;filter:none;transform:translate3d(0,var(--hero-shift,0px),0)}
+.hero-fullscreen .hero-stage.is-parallax .hero-panorama{will-change:transform}
+.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,#FAF4E6 0%,rgba(250,244,230,.97) 9%,rgba(250,244,230,.91) 22%,rgba(250,244,230,.66) 34%,rgba(250,244,230,.12) 49%,transparent 59%,transparent 89%,rgba(46,42,36,.25) 100%)}
+.hero.hero-fullscreen .hero-intro{position:relative;z-index:3;margin:0 auto;padding:clamp(46px,7vh,100px) 0 42px;max-width:960px;width:min(960px,calc(100% - 48px))}
+.hero.hero-fullscreen h1{font-size:clamp(2.65rem,5.2vw,5.15rem)}
+.hero.hero-fullscreen .hero-intro p{max-width:680px}
+.hero-fullscreen .hero-scroll-cue{position:absolute;z-index:4;bottom:22px;left:50%;transform:translateX(-50%);display:grid;place-items:center;width:42px;height:42px;border:1px solid #ffffffa0;border-radius:50%;background:#2E2A2470;color:white;font-size:1.25rem;box-shadow:0 5px 18px #2E2A2426}
+.hero-fullscreen .hero-scroll-cue:hover{background:#6F4E37}
+.hero-fullscreen .hero-planner-wrap{margin-top:24px;z-index:3}
+.hero-fullscreen .hero-caption{padding-top:14px}
+@media(max-width:760px){.hero-fullscreen .hero-stage{min-height:max(100vh,660px);min-height:max(100svh,660px)}.hero.hero-fullscreen .hero-intro{padding:36px 0 30px;width:calc(100% - 36px)}.hero.hero-fullscreen h1{font-size:clamp(2.45rem,9vw,3.8rem)}.hero-fullscreen .hero-stage .hero-panorama{height:112%;top:-6%;object-fit:cover;object-position:50% 65%}.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,#FAF4E6 0%,rgba(250,244,230,.98) 12%,rgba(250,244,230,.92) 28%,rgba(250,244,230,.62) 41%,rgba(250,244,230,.06) 59%,transparent 69%,rgba(46,42,36,.20) 100%)}.hero-fullscreen .hero-planner-wrap{margin-top:18px}.hero-fullscreen .hero-scroll-cue{bottom:16px}}
+@media(prefers-reduced-motion:reduce){.hero-fullscreen .hero-stage .hero-panorama{transform:none!important;will-change:auto!important}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
@@ -88,7 +105,8 @@ $programs=[
 @endphp
 <a class="skip" href="#main">Lewati ke konten</a><div class="top"><div class="wrap"><span>Azzura Tour & Travel • Bandung, Indonesia</span><a href="tel:+6281361377520">Hubungi kami: 0813 6137 7520</a></div></div>
 <header class="header"><div class="wrap nav"><a href="#" aria-label="Azzura Tour dan Travel, beranda"><img class="logo" src="{{ $logo }}" alt="Azzura Tour & Travel" width="220" height="120"><span class="brand-fallback" hidden>Azzura<br>Tour &amp; Travel</span></a><button class="menu" id="menu" aria-expanded="false" aria-controls="navlinks">Menu ☰</button><nav id="navlinks" class="navlinks" aria-label="Navigasi utama"><a href="#" aria-current="page">Beranda</a><a href="#program">Program</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav><a class="btn primary" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a></div></header>
-<main id="main"><section class="hero hero-light" aria-labelledby="hero-title">
+<main id="main"><section class="hero hero-light hero-fullscreen" aria-labelledby="hero-title">
+<div class="hero-stage" id="hero-stage">
 <div class="wrap hero-intro">
 <div class="hero-kicker"><span class="hero-kicker-mark" aria-hidden="true">✦</span> Haji · Umrah · Wisata Religi</div>
 <h1 id="hero-title">Awali perjalanan suci,<br><em>mantapkan hati.</em></h1>
@@ -97,6 +115,8 @@ $programs=[
 </div>
 <div class="hero-landscape hero-azzura-landscape">
 <img class="hero-panorama" src="/images/hero-azzura.webp" alt="Kolase Makkah dan Madinah berdasarkan foto jamaah Azzura Tour" width="1672" height="941" fetchpriority="high" decoding="async">
+</div>
+<a class="hero-scroll-cue" href="#program" aria-label="Gulir ke program perjalanan"><span aria-hidden="true">↓</span></a>
 </div>
 <div class="wrap hero-planner-wrap">
 <form class="hero-planner" id="journey-planner" action="https://wa.me/6281361377520" method="get" target="_blank" rel="noopener">
@@ -119,4 +139,30 @@ $programs=[
 <section class="section steps"><div class="wrap"><div class="eyebrow">Persiapan perjalanan</div><h2>Mulai dari tiga langkah.</h2><div class="values"><div class="value"><span class="symbol">01</span><b>Pilih jenis perjalanan</b><p>Kenali pilihan Haji, Umrah atau wisata religi.</p></div><div class="value"><span class="symbol">02</span><b>Konsultasikan kebutuhan</b><p>Tanyakan jadwal, harga, fasilitas dan persiapan kepada tim kami.</p></div><div class="value"><span class="symbol">03</span><b>Rencanakan keberangkatan</b><p>Tim Azzura akan membantu menginformasikan tahapan berikutnya.</p></div></div></div></section>
 <section class="section" id="kontak"><div class="wrap contact"><div><div class="eyebrow">Mari berbincang</div><h2>Sudah siap merencanakan ibadah?</h2><p>Hubungi tim Azzura untuk informasi program dan konsultasi perjalanan.</p></div><a class="btn secondary" href="{{ $hello }}" target="_blank" rel="noopener">Hubungi Tim Azzura ↗</a></div></section></main>
 <footer class="footer"><div class="wrap"><div class="footer-grid"><div><h3>Azzura Tour & Travel</h3><p>Perjalanan Ibadah Lebih Bermakna.<br>Haji · Umrah · Wisata Religi</p></div><div><h3>Navigasi</h3><nav aria-label="Navigasi footer"><a href="#">Beranda</a><a href="#program">Program</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav></div><div><h3>Kantor & Kontak</h3><p>Surapati Core, Jl. KHP Hasan Mustopa No. 23 Blok M, Pasirlayung Kidul, Kota Bandung 40192.</p><a href="tel:+6281361377520">0813 6137 7520</a><br><a href="{{ $hello }}" target="_blank" rel="noopener">WhatsApp Azzura ↗</a></div></div><div class="credits">© {{ date('Y') }} Azzura Tour & Travel. Foto ilustrasi: <a href="https://commons.wikimedia.org/wiki/File:Kaaba,_Masjid_Al_Haram,_Mecca.jpg">Shahin Olakara, Makkah</a> (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>); <a href="https://commons.wikimedia.org/wiki/File:Masjid_al-Nabawi_2024_(4).jpg">Radosław Botev, Madinah</a> (<a href="https://creativecommons.org/licenses/by/3.0/pl/">CC BY 3.0 PL</a>). <a href="https://commons.wikimedia.org/wiki/File:Al-Kaaba_in_Mecca.jpg">Farazbinyusuf, Makkah</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>). Hero: kolase visual dari aset yang dipilih untuk Azzura Tour. Gambar dipotong dan diberi gradasi untuk tata letak.</div></div></footer>
-<a class="floating" href="{{ $hello }}" target="_blank" rel="noopener" aria-label="Konsultasi melalui WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3.5 20l1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z"/><path d="M9 8.3c-.5-.7-1.3-.2-1.4.4-.4 2.5 3.5 6.4 5.9 6.4.8 0 1.4-.7 1.4-1.2l-2.2-1.3-.8.9c-1.2-.5-2.4-1.7-2.8-2.8l.8-.8L9 8.3Z"/></svg>WhatsApp</a><script>const m=document.getElementById('menu'),n=document.getElementById('navlinks');m.addEventListener('click',()=>{const open=n.classList.toggle('open');m.setAttribute('aria-expanded',String(open))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{n.classList.remove('open');m.setAttribute('aria-expanded','false')}));document.querySelectorAll('img').forEach(img=>{const unavailable=()=>{img.classList.add('image-unavailable');if(img.classList.contains('logo'))document.querySelector('.brand-fallback').hidden=false;if(img.classList.contains('hero-photo')||img.closest('.hero-jamaah-media')||img.closest('.hero-landscape')){document.querySelector('.hero-caption').hidden=true;document.querySelector('.image-note').hidden=false;}};img.addEventListener('error',unavailable);if(img.complete&&img.naturalWidth===0)unavailable();});const planner=document.getElementById('journey-planner');planner.addEventListener('submit',()=>{const fields=[['Program','journey-type'],['Rencana keberangkatan','journey-month'],['Durasi','journey-duration'],['Anggaran','journey-budget']];const details=fields.map(([label,id])=>{const value=document.getElementById(id).value;return value?label+': '+value:''}).filter(Boolean);document.getElementById('journey-message').value=['Assalamu’alaikum, saya ingin berkonsultasi mengenai program Azzura Tour & Travel.',...details,'Mohon informasi pilihan program yang tersedia.'].join('\n');});</script></body></html>
+<a class="floating" href="{{ $hello }}" target="_blank" rel="noopener" aria-label="Konsultasi melalui WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3.5 20l1.1-4.1a8.5 8.5 0 1 1 15.9-4.4Z"/><path d="M9 8.3c-.5-.7-1.3-.2-1.4.4-.4 2.5 3.5 6.4 5.9 6.4.8 0 1.4-.7 1.4-1.2l-2.2-1.3-.8.9c-1.2-.5-2.4-1.7-2.8-2.8l.8-.8L9 8.3Z"/></svg>WhatsApp</a><script>const m=document.getElementById('menu'),n=document.getElementById('navlinks');m.addEventListener('click',()=>{const open=n.classList.toggle('open');m.setAttribute('aria-expanded',String(open))});n.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{n.classList.remove('open');m.setAttribute('aria-expanded','false')}));document.querySelectorAll('img').forEach(img=>{const unavailable=()=>{img.classList.add('image-unavailable');if(img.classList.contains('logo'))document.querySelector('.brand-fallback').hidden=false;if(img.classList.contains('hero-photo')||img.closest('.hero-jamaah-media')||img.closest('.hero-landscape')){document.querySelector('.hero-caption').hidden=true;document.querySelector('.image-note').hidden=false;}};img.addEventListener('error',unavailable);if(img.complete&&img.naturalWidth===0)unavailable();});const planner=document.getElementById('journey-planner');planner.addEventListener('submit',()=>{const fields=[['Program','journey-type'],['Rencana keberangkatan','journey-month'],['Durasi','journey-duration'],['Anggaran','journey-budget']];const details=fields.map(([label,id])=>{const value=document.getElementById(id).value;return value?label+': '+value:''}).filter(Boolean);document.getElementById('journey-message').value=['Assalamu’alaikum, saya ingin berkonsultasi mengenai program Azzura Tour & Travel.',...details,'Mohon informasi pilihan program yang tersedia.'].join('\n');});
+(function(){
+ const stage=document.getElementById('hero-stage');
+ if(!stage)return;
+ const photo=stage.querySelector('.hero-panorama');
+ if(!photo)return;
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ let ticking=false,visible=true;
+ function render(){
+   ticking=false;
+   if(reduced.matches){stage.style.removeProperty('--hero-shift');stage.classList.remove('is-parallax');return;}
+   const rect=stage.getBoundingClientRect();
+   if(rect.bottom<=0||rect.top>=window.innerHeight)return;
+   const maxShift=rect.height*(window.innerWidth<=760?.052:.062);
+   const shift=Math.min(maxShift,Math.max(0,-rect.top*.20));
+   stage.style.setProperty('--hero-shift',shift.toFixed(2)+'px');
+   stage.classList.add('is-parallax');
+ }
+ function schedule(){if(!visible||ticking)return;ticking=true;window.requestAnimationFrame(render);}
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else stage.classList.remove('is-parallax');});observer.observe(stage);}
+ if(reduced.addEventListener)reduced.addEventListener('change',()=>{render();});
+ else if(reduced.addListener)reduced.addListener(()=>{render();});
+ schedule();
+})();
+</script></body></html>
