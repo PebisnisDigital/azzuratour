@@ -38,3 +38,9 @@ All 35 existing regressions passed. 78/78 page measurements succeeded with zero 
 
 ## Polish implementation (pending regression)
 Refine hero contrast, body reading rhythm, package data readability, CTA tap targets, affiliate benefits, admin typography, and Duta financial figures/focus. Preserve all copy, routes, PPIU, contacts and business logic. Use CSS only; no new runtime dependency. Mobile dock receives a cream backing to visually separate controls from content. Verify all existing tests again before merge.
+
+## Polish final — run 48180882308
+All 81 responsive captures and 10 additional desktop widths, 35 regression scenarios passed. No overflow or page errors. Four actual screenshot contact sheets reviewed. Mobile dock can still overlap content temporarily during scrolling; scroll padding and footer clearance are retained. Polish promoted to main.
+
+## CRO quick wins (pending regression)
+Goal: WhatsApp inquiries for travel programs and separate Duta registration. Traffic sources and conversion baseline unknown. Findings: Duta registration CTA occurs after five benefits; add same dedicated WhatsApp CTA above the fold. Program detail primary consultation is below all facilities/terms; repeat referral-aware CTA after price table with factual confirmation note. Preserve existing final CTA, prices, package facts, privacy and referrals. No claims of improved conversion without measured results. No changes to global contact or checkout. Verify target numbers, matching URLs and viewport placement, and rerun existing regression suite.

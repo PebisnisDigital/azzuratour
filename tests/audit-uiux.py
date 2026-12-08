@@ -73,6 +73,15 @@ with sync_playwright() as p:
     public.set_viewport_size({'width':390,'height':844})
     public.goto(base+'/daftar-affiliate')
     assert public.locator('.affiliate-wa').get_attribute('href').startswith('https://wa.me/628131502025?')
+    assert public.locator('.affiliate-hero-wa').get_attribute('href')==public.locator('.affiliate-wa').get_attribute('href')
+    assert public.locator('.affiliate-hero-wa').is_visible()
+    assert public.locator('.affiliate-hero-wa').bounding_box()['y']+public.locator('.affiliate-hero-wa').bounding_box()['height']<=844
+    public.goto(base+'/program/nisfu-syaban')
+    assert public.locator('.price-wa').get_attribute('href')==public.locator('article.panel > a.btn').get_attribute('href')
+    assert public.locator('.price-wa').get_attribute('href').startswith('https://wa.me/6281361377520?')
+    assert public.locator('.price-wa').is_visible()
+    public.goto(base+'/daftar-affiliate')
+    print('CRO CHECKS PASS: hero affiliate CTA matches original dedicated number, package CTA matches existing referral-aware consultation',flush=True)
     assert public.locator('.footer-ppiu').inner_text().find('91204112005570002')>=0
     assert public.locator('.footer nav a').first.bounding_box()['height']>=44
     admin.set_viewport_size({'width':390,'height':844})
