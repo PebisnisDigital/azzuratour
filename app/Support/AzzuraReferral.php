@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 class AzzuraReferral {
  const COOKIE='azzura_ref_v2';
+ const PREF='azzura_ref_choice';
  public static function settings(){return DB::table('affiliate_referral_settings')->where('id',1)->first();}
  public static function save(Request $r):void {
   $v=$r->validate(['cookie_enabled'=>'required|in:0,1','cookie_days'=>'required|integer|min:1|max:365','attribution'=>'required|in:first,last','lock_enabled'=>'required|in:0,1','lock_mode'=>'required|in:permanent,days,transaction','lock_days'=>'required|integer|min:1|max:3650']);
@@ -16,7 +17,7 @@ class AzzuraReferral {
  public static function current(Request $r,$s=null){
   if($r->attributes->has('azzura_referral_resolved'))return $r->attributes->get('azzura_referral_resolved');
   $s=$s??self::settings();$result=null;$raw=$r->cookie(self::COOKIE);
-  if($s&&$s->cookie_enabled&&is_string($raw)){
+  if($s&&$s->cookie_enabled&&$r->cookie(self::PREF)!=='deny'&&is_string($raw)){
    $v=json_decode($raw,true);
    if(is_array($v)&&isset($v['id'],$v['exp'],$v['version'])&&is_int($v['id'])&&is_int($v['exp'])&&is_int($v['version'])&&$v['version']===(int)$s->cookie_version&&$v['exp']>time())
     $result=AzzuraDutaManual::query()->where('a.id',$v['id'])->where('a.enabled',true)->where('p.status','approved')->first();
@@ -25,12 +26,17 @@ class AzzuraReferral {
  }
  public static function redirect(Request $r,$a,string $path){
   $s=self::settings();$response=redirect($path)->header('Cache-Control','no-store, private');
-  if(!$s->cookie_enabled)return $response->withoutCookie(self::COOKIE);
+  if(!$s->cookie_enabled||$r->cookie(self::PREF)==='deny')return $response->withoutCookie(self::COOKIE);
   $old=self::current($r,$s);
   if($old&&$s->attribution==='first')return $response;
   $minutes=(int)$s->cookie_days*1440;
   $payload=json_encode(['id'=>(int)$a->id,'exp'=>time()+$minutes*60,'version'=>(int)$s->cookie_version]);
   return $response->cookie(self::COOKIE,$payload,$minutes,'/',null,true,true,false,'lax');
+ }
+ public static function preference(Request $r){
+  $choice=$r->input('choice');$response=redirect('/privasi-cookie')->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,true,true,false,'lax');
+  if($choice==='deny')$response->withoutCookie(self::COOKIE);
+  return $response;
  }
  public static function suffix(?string $slug=null):string {
   $a=self::current(request());if(!$a)return '';

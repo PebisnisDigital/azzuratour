@@ -89,5 +89,43 @@ def reused():
     return code in (302,422) and call(other,'/duta')[0]==302
 check('used magic link cannot create second session',reused)
 check('affiliate logout redirects and blocks current session',lambda:call(duta,'/duta/logout',{'_token':duta_csrf})[0]==302 and call(duta,'/duta')[0]==302)
+check('WhatsApp lookup requires POST',lambda:call(admin,'/admin/checkout/lock?whatsapp=081234567890')[0]==405)
+def logout_replay():
+    c=client();_,_,body=call(admin,'/admin/affiliate/1')
+    call(admin,'/admin/affiliate/1/magic',{'_token':csrf(body)})
+    token=p.urlparse(Inputs(call(admin,'/admin/affiliate/1')[2]).fields['magic-link']).fragment
+    call(c,'/duta/masuk')
+    _,_,body=call(c,'/duta/masuk')
+    call(c,'/duta/masuk',{'_token':csrf(body),'token':token})
+    _,_,body=call(c,'/duta')
+    jar=next(x.cookiejar for x in c.handlers if isinstance(x,u.HTTPCookieProcessor))
+    old='; '.join(x.name+'='+x.value for x in jar)
+    call(c,'/duta/logout',{'_token':csrf(body)})
+    return call(client(),'/duta',headers={'Cookie':old})[0]==302
+check('replayed session cookie after logout denied',logout_replay)
+def switch_account():
+    c=client()
+    for ident,name in [(1,'Audit A'),(2,'Audit B')]:
+        _,_,body=call(admin,f'/admin/affiliate/{ident}')
+        call(admin,f'/admin/affiliate/{ident}/magic',{'_token':csrf(body)})
+        token=p.urlparse(Inputs(call(admin,f'/admin/affiliate/{ident}')[2]).fields['magic-link']).fragment
+        code,_,body=call(c,'/duta/masuk')
+        assert code==200
+        call(c,'/duta/masuk',{'_token':csrf(body),'token':token})
+        code,_,body=call(c,'/duta')
+        assert code==200 and name in body
+    return 'Audit A' not in body
+check('magic link switches account with explicit confirmation',switch_account)
+def preference():
+    c=client()
+    _,_,body=call(c,'/privasi-cookie')
+    code,h,_=call(c,'/privasi-cookie',{'_token':csrf(body),'choice':'deny'})
+    assert code==302
+    cookie=next(x for x in h.get_all('Set-Cookie',[]) if x.startswith('azzura_ref_choice='))
+    code,h,_=call(client(),'/r/audit-a',headers={'Cookie':cookie.split(';')[0]})
+    assert code==302
+    return not any(x.startswith('azzura_ref_v2=') and 'max-age=0' not in x.lower() for x in h.get_all('Set-Cookie',[]))
+check('visitor can reject referral cookie',preference)
 print(f'HTTP AUDIT: {passed} passed, {failed} failed')
 raise SystemExit(1 if failed else 0)
+

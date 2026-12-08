@@ -9,9 +9,12 @@ class AzzuraDutaManual {
    ->select('a.id','a.application_id','a.email','a.code','a.enabled','a.referral_opens','a.admin_note','a.magic_expires_at','p.name','p.whatsapp','p.city','p.status');
  }
  public static function phone(string $raw):string {
+  $raw=trim($raw);
+  if(!preg_match('/^\+?[0-9][0-9 ()-]*$/D',$raw))throw ValidationException::withMessages(['whatsapp'=>'Nomor WhatsApp hanya boleh berisi angka, awalan +, spasi, kurung atau tanda hubung.']);
   $v=preg_replace('/\D/','',$raw);
+  if(str_starts_with($v,'00'))$v=substr($v,2);
   if(str_starts_with($v,'0'))$v='62'.substr($v,1);
-  if(!preg_match('/^[1-9][0-9]{7,14}$/',$v))throw ValidationException::withMessages(['whatsapp'=>'Masukkan nomor WhatsApp yang valid dengan kode negara, atau nomor Indonesia berawalan 0.']);
+  if(!preg_match('/^[1-9][0-9]{7,14}$/D',$v)|| (str_starts_with($v,'62')&&!preg_match('/^628[1-9][0-9]{6,10}$/D',$v)))throw ValidationException::withMessages(['whatsapp'=>'Masukkan nomor WhatsApp yang valid dengan kode negara, atau nomor Indonesia berawalan 0.']);
   return $v;
  }
  public static function save(Request $r,?int $id=null):int {
@@ -21,6 +24,7 @@ class AzzuraDutaManual {
    $old=$id?DB::table('affiliate_accounts')->where('id',$id)->lockForUpdate()->first():null;
    abort_if($id&&!$old,404);
    $code=$v['code']??($old->code??'duta-'.Str::lower(Str::random(12)));
+   if($old&&$code!==$old->code)throw ValidationException::withMessages(['code'=>'Kode referral yang sudah diterbitkan tidak dapat diubah, agar link promosi tetap dimiliki akun yang sama.']);
    if(DB::table('affiliate_accounts')->where('email',$email)->when($id,fn($q)=>$q->where('id','!=',$id))->exists())throw ValidationException::withMessages(['email'=>'Email sudah digunakan akun Duta lain.']);
    if(DB::table('affiliate_accounts')->where('code',$code)->when($id,fn($q)=>$q->where('id','!=',$id))->exists())throw ValidationException::withMessages(['code'=>'Kode affiliate sudah digunakan.']);
    $enabled=$r->boolean('enabled');
@@ -59,7 +63,7 @@ class AzzuraDutaManual {
    DB::table('affiliate_accounts')->where('id',$a->id)->update(['magic_hash'=>null,'magic_expires_at'=>null,'updated_at'=>now()]);
    return $a;
   });
-  $r->session()->regenerate();$r->session()->forget('azzura_admin');
+  $r->session()->invalidate();$r->session()->regenerateToken();
   $r->session()->put(['duta_id'=>$a->id,'duta_version'=>$a->auth_version,'duta_until'=>time()+86400*7]);
  }
 }
