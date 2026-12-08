@@ -8,6 +8,7 @@ require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
 require_once base_path('app/Support/AzzuraPolicies.php');
+require_once base_path('app/Support/AzzuraDutaManual.php');
 Route::view('/', 'home');
 Route::get('/program',function(Request $r){
  $today=(new \DateTimeImmutable('today',new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
@@ -62,6 +63,11 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
         return view('admin.panel',['page'=>'dashboard','total'=>(clone $base)->count(),'published'=>(clone $base)->where('published',true)->count(),'draft'=>(clone $base)->where('published',false)->count(),'rows'=>(clone $base)->orderByDesc('updated_at')->limit(5)->get()]);
     });
     Route::post('/logout',function(Request $r){$r->session()->invalidate();$r->session()->regenerateToken();return redirect('/admin/login');});
+    Route::get('/affiliate',fn()=>view('admin.panel',['page'=>'affiliate','accounts'=>AzzuraDutaManual::query()->orderByDesc('a.id')->paginate(30)]));
+    Route::get('/affiliate/new',fn()=>view('admin.panel',['page'=>'affiliate-edit','account'=>null]));
+    Route::get('/affiliate/{id}',function($id){$account=AzzuraDutaManual::query()->where('a.id',$id)->first();abort_unless($account,404);return view('admin.panel',['page'=>'affiliate-edit','account'=>$account]);})->whereNumber('id');
+    Route::post('/affiliate/{id?}',function(Request $r,$id=null){$id=AzzuraDutaManual::save($r,$id?(int)$id:null);return redirect('/admin/affiliate/'.$id)->with('success','Akun affiliate berhasil disimpan.');})->where('id','[0-9]+');
+    Route::post('/affiliate/{id}/magic',function($id){$link=AzzuraDutaManual::issue((int)$id);return redirect('/admin/affiliate/'.$id)->with('magic_link',$link)->with('success','Magic link baru dibuat. Salin atau kirim sekarang. Link lama dan sesi lama tidak berlaku.');})->whereNumber('id')->middleware('throttle:15,1');
     Route::get('/content/article',function(){return view('admin.panel',['page'=>'list','rows'=>DB::table('cms_items')->where('kind','article')->orderByDesc('updated_at')->paginate(30)]);});
     Route::get('/content/article/new',fn()=>view('admin.panel',['page'=>'edit','row'=>null,'p'=>[]]));
     Route::get('/content/article/{id}',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('admin.panel',['page'=>'edit','row'=>$row,'p'=>json_decode($row->payload,true)??[]]);})->whereNumber('id');
@@ -78,5 +84,16 @@ Route::get('/konsultasi',function(Request $r){
  $message=$p?'Assalamu’alaikum, saya ingin mengetahui informasi pendaftaran dan jadwal terbaru program '.$p['name'].' Azzura Tour & Travel.':'Assalamu’alaikum, saya ingin berkonsultasi mengenai program perjalanan Azzura Tour & Travel.';
  return redirect()->away('https://wa.me/'.AzzuraSite::whatsapp().'?text='.rawurlencode($message));
 });
-Route::get('/duta/{path?}',fn()=>redirect('/daftar-affiliate'))->where('path','.*');
-Route::get('/r/{code}',fn()=>redirect('/'));
+Route::get('/duta/masuk',function(Request $r){if(AzzuraDutaManual::account($r))return redirect('/duta');return response()->view('duta.magic')->header('Cache-Control','no-store, private')->header('Referrer-Policy','no-referrer');});
+Route::post('/duta/masuk',function(Request $r){AzzuraDutaManual::redeem($r);return redirect('/duta');})->middleware('throttle:10,1');
+Route::redirect('/duta/login','/duta/masuk');
+Route::redirect('/duta/aktivasi','/duta/masuk');
+Route::prefix('duta')->middleware(AzzuraManualDutaGate::class)->group(function(){
+ Route::get('/',function(Request $r){$account=AzzuraDutaManual::account($r);return view('duta.manual-dashboard',['account'=>$account,'balance'=>AzzuraFinance::balance((int)$account->id)]);});
+ Route::post('/logout',function(Request $r){$r->session()->forget(['duta_id','duta_version','duta_until']);$r->session()->regenerate();$r->session()->regenerateToken();return redirect('/duta/masuk');});
+});
+Route::get('/r/{code}',function($code){
+ $a=AzzuraDutaManual::query()->where('a.code',$code)->where('a.enabled',true)->where('p.status','approved')->first();abort_unless($a,404);
+ DB::table('affiliate_accounts')->where('id',$a->id)->increment('referral_opens');
+ return redirect('/')->header('Cache-Control','no-store, private');
+})->where('code','[a-z0-9-]{3,32}')->middleware('throttle:120,1');
