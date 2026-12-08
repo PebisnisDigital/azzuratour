@@ -23,3 +23,9 @@ P3 — Visual critique of spacing, imagery and hierarchy deferred until screensh
 Keep PPIU 91204112005570002, affiliate registration 08131502025, main WA 081361377520. Preserve affiliate, payment, commission, auth and lock semantics. No live data changes. No scoring of visual quality or full WCAG claim without sufficient evidence.
 
 Next: complete Duta capture and screenshot review; prioritize header and keyboard usability; run all 35 isolated regressions before merging app changes.
+
+## Completed baseline capture
+Run 48104881748: 81/81 measurements captured including Duta, successful. Reviewed four actual screenshot contact sheets: desktop CTA clipped; mobile floating dock overlaps text; admin tables horizontally scroll inside containers; Duta baseline fits. Empty article/gallery content reflects isolated fixture data, not live content. No full redesign recommended.
+
+## Adapt implementation (pending test)
+Compact desktop navigation and wider bounded header; 44px mobile menu/footer links; larger attribution text; horizontal mobile contact dock to reduce overlap; admin closed sidebar removed from keyboard navigation with inert/visibility, focus returned on Escape. Verify 81 baseline combinations, 10 extra desktop widths, registration link and PPIU invariants, all prior 35 regressions. No backend/business changes.

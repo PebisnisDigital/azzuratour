@@ -60,6 +60,32 @@ with sync_playwright() as p:
     for name,route in admins:
         for w,h in [(390,844),(768,1024),(1366,900)]:
             capture(admin,name,route,w,h)
+    # Fit-safe header and keyboard drawer regression.
+    for w in (1021,1150,1280,1350,1351,1366,1440,1500,1600,1920):
+        public.set_viewport_size({'width':w,'height':900})
+        public.goto(base+'/',wait_until='domcontentloaded')
+        assert public.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),f'header overflow {w}'
+        assert public.locator('#navlinks a').count()==9
+        assert public.locator('#navlinks').is_visible()
+        if w>=1351:
+            assert public.locator('.header .nav-cta').is_visible()
+            assert public.locator('.header .nav-cta').evaluate('(e)=>e.getBoundingClientRect().right<=innerWidth'),w
+    public.set_viewport_size({'width':390,'height':844})
+    public.goto(base+'/daftar-affiliate')
+    assert public.locator('.affiliate-wa').get_attribute('href').startswith('https://wa.me/628131502025?')
+    assert public.locator('.footer-ppiu').inner_text().find('91204112005570002')>=0
+    assert public.locator('.footer nav a').first.bounding_box()['height']>=44
+    admin.set_viewport_size({'width':390,'height':844})
+    admin.goto(base+'/admin')
+    assert admin.locator('#admin-sidebar').evaluate('(e)=>e.inert && getComputedStyle(e).visibility==="hidden"')
+    admin.locator('#sidebar-toggle').click()
+    assert admin.locator('#admin-sidebar').evaluate('(e)=>!e.inert && e.contains(document.activeElement)')
+    admin.keyboard.press('Escape')
+    assert admin.locator('#sidebar-toggle').evaluate('(e)=>document.activeElement===e')
+    assert admin.locator('#admin-sidebar').evaluate('(e)=>e.inert')
+    admin.set_viewport_size({'width':1366,'height':900})
+    assert admin.locator('#admin-sidebar').evaluate('(e)=>!e.inert')
+    print('ADAPT CHECKS PASS: 10 desktop widths, registration target, legal number, tap area and drawer focus',flush=True)
     # Generate affiliate magic link in isolated database, not real customer data.
     admin.goto(base+'/admin/affiliate/1')
     admin.once('dialog',lambda dialog: dialog.accept())
@@ -71,6 +97,8 @@ with sync_playwright() as p:
     duta.wait_for_url(base+'/duta',timeout=10000)
     for w,h in [(390,844),(768,1024),(1366,900)]:
         capture(duta,'duta','/duta',w,h)
+    assert len(records)==81, len(records)
+    assert all(r['status']==200 and r['scrollWidth']<=r['width']+1 and not r['errors'] for r in records), 'responsive audit regression'
     browser.close()
 (out/'metrics.json').write_text(json.dumps(records,indent=2))
 # Compact contact sheets from actual browser screenshots, emitted in chunks for review.
