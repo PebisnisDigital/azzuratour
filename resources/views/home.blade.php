@@ -102,6 +102,23 @@ body{font-size:16px;line-height:1.7}
 .hero-fullscreen .hero-secondary{background:rgba(46,42,36,.48);border-color:#FAF4E6b0;color:#FFFDF8}
 .hero-fullscreen .hero-secondary:hover{background:#6F4E37}
 @media(max-width:760px){.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,rgba(30,22,17,.66) 0%,rgba(30,22,17,.60) 23%,rgba(30,22,17,.46) 41%,rgba(30,22,17,.11) 65%,rgba(30,22,17,.035) 83%,rgba(30,22,17,.18) 100%)}}
+
+/* The journey planner straddles the full-screen hero and the next section. */
+#main{--planner-half:100px}
+.hero.hero-light.hero-fullscreen{padding:0;overflow:visible}
+.hero-fullscreen .hero-stage{min-height:100vh;min-height:100svh;padding-bottom:calc(var(--planner-half) + 65px)}
+.hero-fullscreen .hero-stage .hero-caption{position:absolute;left:18px;bottom:calc(var(--planner-half) + 12px);z-index:3;margin:0;padding:5px 8px;background:rgba(46,42,36,.54);color:#fffdf8;border-radius:4px;font-size:.65rem;text-align:left}
+.hero-fullscreen .hero-stage .hero-caption[hidden]{display:none}
+.hero-fullscreen .hero-stage .image-note{position:absolute;left:18px;bottom:calc(var(--planner-half) + 12px);top:auto;right:auto;color:#fffdf8;background:#382519;z-index:3;padding:5px 8px}
+.hero-fullscreen .hero-scroll-cue{bottom:calc(var(--planner-half) + 15px)}
+.hero-overlap-strip{position:relative;display:flow-root;background:var(--beige);padding:0 0 12px;overflow:visible}
+.hero-overlap-strip>.hero-planner-wrap{position:relative;display:block;z-index:5;width:min(1070px,calc(100% - 72px));max-width:1070px;margin:calc(-1 * var(--planner-half)) auto 22px;text-align:left}
+.hero-overlap-strip .hero-planner{box-shadow:0 16px 50px rgba(56,37,25,.20);border:1px solid #fffdf8;border-radius:18px}
+.hero-overlap-strip .planner-heading p{font-size:.8rem;line-height:1.4;margin:4px 0 0;color:#6F4E37}
+.hero-overlap-strip .planner-fields{display:grid}
+.hero-overlap-strip>.wrap:not(.hero-planner-wrap){margin-top:0}
+@media(max-width:1020px){#main{--planner-half:126px}.hero-overlap-strip>.hero-planner-wrap{width:calc(100% - 48px)}}
+@media(max-width:760px){#main{--planner-half:159px}.hero-fullscreen .hero-stage{min-height:max(100svh,660px);padding-bottom:calc(var(--planner-half) + 55px)}.hero-fullscreen .hero-stage .hero-caption{left:10px;bottom:calc(var(--planner-half) + 9px);font-size:.58rem;max-width:calc(50% - 28px)}.hero-fullscreen .hero-scroll-cue{bottom:calc(var(--planner-half) + 10px)}.hero-overlap-strip>.hero-planner-wrap{width:calc(100% - 36px);margin-bottom:15px}.hero-overlap-strip .hero-planner{border-radius:14px}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
@@ -130,8 +147,11 @@ $programs=[
 <div class="hero-landscape hero-azzura-landscape">
 <img class="hero-panorama" src="/images/hero-azzura.webp" alt="Kolase Makkah dan Madinah berdasarkan foto jamaah Azzura Tour" width="1672" height="941" fetchpriority="high" decoding="async">
 </div>
-<a class="hero-scroll-cue" href="#program" aria-label="Gulir ke program perjalanan"><span aria-hidden="true">↓</span></a>
+<span class="hero-caption">Kolase visual perjalanan jamaah Azzura · Makkah &amp; Madinah</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span>
+<a class="hero-scroll-cue" href="#journey-planner" aria-label="Gulir ke rencana perjalanan"><span aria-hidden="true">↓</span></a>
 </div>
+</section>
+<div class="strip hero-light hero-overlap-strip">
 <div class="wrap hero-planner-wrap">
 <form class="hero-planner" id="journey-planner" action="https://wa.me/6281361377520" method="get" target="_blank" rel="noopener">
 <div class="planner-heading"><div><h2>Rencanakan perjalanan Anda</h2><p>Mulai dengan konsultasi program bersama tim Azzura.</p></div><span class="planner-note">Konsultasi langsung</span></div>
@@ -145,9 +165,7 @@ $programs=[
 </div><small class="planner-disclaimer">Pilihan ini adalah preferensi konsultasi, bukan jadwal, harga atau ketersediaan paket.</small>
 </form>
 </div>
-<span class="hero-caption">Kolase visual perjalanan jamaah Azzura · Makkah &amp; Madinah</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span>
-</section>
-<div class="strip"><div class="wrap"><div class="strip-item"><span class="symbol" aria-hidden="true">✧</span><div><strong>Rencanakan Ibadah</strong><small>Haji, Umrah dan wisata religi</small></div></div><div class="strip-item"><span class="symbol" aria-hidden="true">◎</span><div><strong>Konsultasi Langsung</strong><small>Terhubung dengan tim Azzura</small></div></div><div class="strip-item"><span class="symbol" aria-hidden="true">◇</span><div><strong>Berbasis di Bandung</strong><small>Kantor Surapati Core</small></div></div></div></div>
+<div class="wrap"><div class="strip-item"><span class="symbol" aria-hidden="true">✧</span><div><strong>Rencanakan Ibadah</strong><small>Haji, Umrah dan wisata religi</small></div></div><div class="strip-item"><span class="symbol" aria-hidden="true">◎</span><div><strong>Konsultasi Langsung</strong><small>Terhubung dengan tim Azzura</small></div></div><div class="strip-item"><span class="symbol" aria-hidden="true">◇</span><div><strong>Berbasis di Bandung</strong><small>Kantor Surapati Core</small></div></div></div></div>
 <section class="section" id="program"><div class="wrap"><div class="heading"><div><div class="eyebrow">Pilihan perjalanan</div><h2>Pilih perjalanan ibadah Anda.</h2></div><p>Temukan layanan Haji, Umrah, dan wisata religi. Konsultasikan pilihan program sesuai kebutuhan Anda.</p></div><div class="grid">@foreach($programs as $p)<article class="card"><div class="card-media"><img class="card-photo" loading="lazy" decoding="async" src="{{ $p[2] }}" alt="Ilustrasi destinasi {{ $p[0] }}" width="400" height="275"><span class="card-index">PROGRAM 0{{ $loop->iteration }}</span></div><div class="card-body"><h3>{{ $p[0] }}</h3><p>{{ $p[1] }}</p><a class="card-link" href="{{ $wa.rawurlencode('Assalamu’alaikum, saya ingin mengetahui informasi program '.$p[0].' Azzura Tour & Travel.') }}" target="_blank" rel="noopener">Tanya Program {{ $p[0] }} <span aria-hidden="true">↗</span></a></div></article>@endforeach</div><p class="note">Harga, jadwal, dan rincian paket akan ditampilkan setelah dikonfirmasi oleh tim Azzura. Foto merupakan ilustrasi destinasi.</p></div></section>
 <section class="section about" id="tentang"><div class="wrap"><img loading="lazy" src="{{ $medina }}" width="540" height="350" alt="Halaman Masjid Nabawi di Madinah"><div><div class="eyebrow">Tentang Azzura</div><h2>Perjalanan yang dimulai <em>dari hati.</em></h2><p>Azzura Tour & Travel berfokus pada layanan Haji, Umrah, dan perjalanan wisata religi. Kami hadir sebagai tempat Anda mencari informasi dan mendiskusikan persiapan perjalanan ibadah.</p><p class="director">Direktur Utama<br><strong>Ust. Sunardi Badruzzaman, M.I.Kom</strong></p><a class="btn primary" href="{{ $hello }}" target="_blank" rel="noopener">Kenali Azzura ↗</a></div></div></section>
 <section class="section steps"><div class="wrap"><div class="eyebrow">Persiapan perjalanan</div><h2>Mulai dari tiga langkah.</h2><div class="values"><div class="value"><span class="symbol">01</span><b>Pilih jenis perjalanan</b><p>Kenali pilihan Haji, Umrah atau wisata religi.</p></div><div class="value"><span class="symbol">02</span><b>Konsultasikan kebutuhan</b><p>Tanyakan jadwal, harga, fasilitas dan persiapan kepada tim kami.</p></div><div class="value"><span class="symbol">03</span><b>Rencanakan keberangkatan</b><p>Tim Azzura akan membantu menginformasikan tahapan berikutnya.</p></div></div></div></section>
@@ -178,5 +196,15 @@ $programs=[
  if(reduced.addEventListener)reduced.addEventListener('change',()=>{render();});
  else if(reduced.addListener)reduced.addListener(()=>{render();});
  schedule();
+})();
+
+(function(){
+ const panel=document.getElementById('journey-planner'),main=document.getElementById('main');
+ if(!panel||!main)return;
+ function measure(){const half=panel.getBoundingClientRect().height/2;if(half>0)main.style.setProperty('--planner-half',half.toFixed(2)+'px');}
+ measure();
+ if('ResizeObserver' in window){const observer=new ResizeObserver(measure);observer.observe(panel);}
+ else window.addEventListener('resize',measure,{passive:true});
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
 })();
 </script></body></html>
