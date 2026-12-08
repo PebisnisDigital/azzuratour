@@ -31,8 +31,24 @@ Route::view('/daftar-affiliate', 'affiliate-register')->name('affiliate.register
 Route::redirect('/daftar-affilaite', '/daftar-affiliate', 301);
 
 Route::get('/images/{file}',[AzzuraCms::class,'media'])->where('file','[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)');
-Route::get('/artikel',fn()=>view('articles',['articles'=>AzzuraCms::published('article'),'article'=>null]));
-Route::get('/artikel/{slug}',function($slug){$articles=AzzuraCms::published('article');abort_unless(isset($articles[$slug]),404);return view('articles',['articles'=>[],'article'=>$articles[$slug]]);});
+Route::get('/artikel',function(Request $r){
+    $category=is_string($r->query('kategori'))?mb_substr(trim($r->query('kategori')),0,100):'';
+    $q=is_string($r->query('q'))?mb_substr(trim($r->query('q')),0,100):'';
+    $base=DB::table('cms_items')->where('kind','article')->where('published',true);
+    $categories=(clone $base)->pluck('payload')->map(fn($json)=>trim((string)(json_decode($json,true)['category']??'')))->filter()->unique()->sort()->values();
+    if($category!=='')$base->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(payload,'$.category')) = ?",[$category]);
+    if($q!=='')$base->where(function($query)use($q){
+        foreach(['title','description','category'] as $key)$query->orWhereRaw("LOCATE(LOWER(?), LOWER(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(payload,'$.".$key."')),''))) > 0",[$q]);
+    });
+    $articles=$base->orderByDesc('created_at')->orderByDesc('id')->paginate(9)->withQueryString();
+    return view('articles',['articles'=>$articles,'article'=>null,'categories'=>$categories,'category'=>$category,'q'=>$q]);
+})->name('articles.index');
+Route::get('/artikel/{slug}',function($slug){
+    $row=DB::table('cms_items')->where('kind','article')->where('published',true)->where('slug',$slug)->first();abort_unless($row,404);
+    $article=json_decode($row->payload,true);abort_unless(is_array($article),404);
+    $related=DB::table('cms_items')->where('kind','article')->where('published',true)->where('id','!=',$row->id)->orderByDesc('created_at')->limit(3)->get();
+    return view('articles',['articles'=>[],'article'=>$article,'row'=>$row,'related'=>$related]);
+})->where('slug','[a-z0-9-]+')->name('articles.show');
 Route::get('/admin/login',function(Request $r){if($r->session()->get('azzura_admin'))return redirect('/admin');return response()->view('admin.login',['configured'=>strlen((string)env('AZZURA_ADMIN_PASSWORD'))>=12 && (bool)env('AZZURA_ADMIN_EMAIL')])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',function(Request $r){
     $v=$r->validate(['email'=>'required|email|max:150','password'=>'required|string|max:200']);
