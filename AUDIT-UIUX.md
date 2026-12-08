@@ -29,3 +29,6 @@ Run 48104881748: 81/81 measurements captured including Duta, successful. Reviewe
 
 ## Adapt implementation (pending test)
 Compact desktop navigation and wider bounded header; 44px mobile menu/footer links; larger attribution text; horizontal mobile contact dock to reduce overlap; admin closed sidebar removed from keyboard navigation with inert/visibility, focus returned on Escape. Verify 81 baseline combinations, 10 extra desktop widths, registration link and PPIU invariants, all prior 35 regressions. No backend/business changes.
+
+## Adapt first regression — run 48108687233
+All 35 existing regressions passed. 78/78 page measurements succeeded with zero horizontal document overflow or JavaScript errors. Ten additional desktop width assertions and mobile registration/legal/tap targets passed. Sidebar open, Escape and focus return passed; immediate assertion after resizing to desktop failed before matchMedia change event could be confirmed. Retry waits for the actual responsive state (5-second bound) and checks both resize directions. Duta capture after this change remains pending. No deployment until regression is green.

@@ -84,7 +84,12 @@ with sync_playwright() as p:
     assert admin.locator('#sidebar-toggle').evaluate('(e)=>document.activeElement===e')
     assert admin.locator('#admin-sidebar').evaluate('(e)=>e.inert')
     admin.set_viewport_size({'width':1366,'height':900})
-    assert admin.locator('#admin-sidebar').evaluate('(e)=>!e.inert')
+    admin.wait_for_function("!matchMedia('(max-width:850px)').matches && !document.getElementById('admin-sidebar').inert",timeout=5000)
+    assert admin.locator('#admin-sidebar').is_visible()
+    admin.set_viewport_size({'width':390,'height':844})
+    admin.wait_for_function("matchMedia('(max-width:850px)').matches && document.getElementById('admin-sidebar').inert",timeout=5000)
+    admin.set_viewport_size({'width':1366,'height':900})
+    admin.wait_for_function("!document.getElementById('admin-sidebar').inert",timeout=5000)
     print('ADAPT CHECKS PASS: 10 desktop widths, registration target, legal number, tap area and drawer focus',flush=True)
     # Generate affiliate magic link in isolated database, not real customer data.
     admin.goto(base+'/admin/affiliate/1')
