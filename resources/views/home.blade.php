@@ -112,6 +112,20 @@
 .dock-button:hover .dock-tooltip,.dock-button:focus-visible .dock-tooltip{opacity:1;visibility:visible}
 @media(max-width:760px){.contact-dock{right:max(12px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom,0px));gap:12px}.dock-button{width:46px;height:46px}.dock-button svg{width:25px;height:25px}.dock-kaaba svg{width:30px;height:30px}.dock-tooltip{display:none}.footer{padding-bottom:180px}}
 @media(prefers-reduced-motion:reduce){.dock-button,.dock-tooltip{transition:none}.dock-button:hover,.dock-button:focus-visible{transform:none}}
+
+/* Social media gallery — public YouTube embeds and approved Instagram photography. */
+.media-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:28px 0 18px}
+.media-label{display:flex;align-items:center;gap:14px}.media-label h3{font:600 1.6rem Georgia,serif;color:var(--brown)}.media-label p{color:var(--brown);font-size:.83rem;margin-top:4px}
+.media-platform{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;flex:none}.media-platform svg{width:25px;height:25px}.youtube-mark{color:#c92a26;background:#f7e7df}.instagram-mark{color:#9b5d3d;background:var(--beige)}
+.instagram-heading{padding-top:30px;margin-top:34px;border-top:1px solid var(--line)}
+.media-empty{display:flex;align-items:center;gap:20px;min-height:125px;padding:22px 28px;background:var(--white);border:1px solid var(--line);border-radius:12px;color:var(--brown)}
+.media-empty-symbol{flex:none;width:54px;height:54px;display:grid;place-items:center;border:1px solid #B8860B55;border-radius:50%;font-size:1.7rem;color:var(--brown);background:var(--cream)}
+.media-empty h4,.video-copy h4{font:600 1.25rem Georgia,serif;margin:0 0 6px}.media-empty p{font-size:.86rem}
+.youtube-play{position:relative;display:grid;place-items:center;width:100%;height:100%;border:0;padding:0;overflow:hidden;background:var(--deep);color:white}.youtube-play img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0;opacity:.85}.youtube-play-icon{position:relative;z-index:1;display:grid;place-items:center;border-radius:50%;width:58px;height:58px;background:var(--gold);color:var(--ink);font-size:1.35rem;box-shadow:0 3px 16px #0005}.youtube-play-label{position:absolute;bottom:12px;padding:4px 9px;background:#2e2a24bb;border-radius:4px;font-size:.75rem}.youtube-play:hover .youtube-play-icon{background:#f2d681}
+.video-frame iframe{width:100%;height:100%;border:0;display:block}.media-external{display:inline-block;font-size:.8rem;font-weight:700;color:var(--brown);margin-top:12px}.media-external:hover{text-decoration:underline}
+.instagram-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.instagram-photo{position:relative;aspect-ratio:1;overflow:hidden;background:var(--beige);border:1px solid var(--line);border-radius:9px}.instagram-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}.instagram-photo:hover img{transform:scale(1.035)}.instagram-photo span{position:absolute;right:9px;bottom:9px;background:var(--cream);border-radius:50%;padding:4px 10px;color:var(--brown);font-weight:700}
+@media(max-width:760px){.media-heading{flex-wrap:wrap}.media-label h3{font-size:1.4rem}.media-empty{padding:18px 15px;gap:12px}.media-empty-symbol{width:43px;height:43px}.instagram-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media(prefers-reduced-motion:reduce){.instagram-photo img{transition:none}.instagram-photo:hover img{transform:none}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
@@ -167,32 +181,40 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 </div></section>
 <section class="section video-gallery" id="galeri" aria-labelledby="gallery-title">
 <div class="wrap">
-<div class="section-heading"><span class="eyebrow">Galeri video</span><h2 id="gallery-title">Momen Perjalanan Bersama Azzura</h2><p>Dokumentasi perjalanan dan pengalaman ibadah di Tanah Suci.</p></div>
+<div class="section-heading"><span class="eyebrow">Galeri Azzura</span><h2 id="gallery-title">Momen Perjalanan Bersama Azzura</h2><p>Dokumentasi perjalanan dan pengalaman ibadah di Tanah Suci.</p></div>
 @php
 $galleryVideos = require resource_path('data/videos.php');
-$galleryVideos = array_values(array_filter($galleryVideos, function($v) {
-    return !empty($v['published']) && !empty($v['title']) && !empty($v['file']) &&
-        preg_match('~^[a-zA-Z0-9_-]+\.(mp4|webm)$~i', $v['file']) && is_file(public_path('videos/'.$v['file']));
+$youtubeVideos = array_values(array_filter($galleryVideos, function($v) {
+    return !empty($v['published']) && !empty($v['title']) && preg_match('~^[A-Za-z0-9_-]{11}$~', $v['youtube_id'] ?? '');
+}));
+$instagramPhotos = require resource_path('data/instagram.php');
+$instagramPhotos = array_values(array_filter($instagramPhotos, function($p) {
+    return !empty($p['published']) && !empty($p['alt']) && preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)$~i', $p['file'] ?? '') && is_file(public_path('images/'.$p['file']));
 }));
 @endphp
-@if(count($galleryVideos))
+<div class="media-heading"><div class="media-label"><span class="media-platform youtube-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="4" width="22" height="16" rx="5"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg></span><div><h3>Video YouTube</h3><p>Dokumentasi perjalanan Azzura dalam video.</p></div></div></div>
+@if(count($youtubeVideos))
 <div class="video-gallery-grid">
-@foreach($galleryVideos as $video)
-<article class="video-card">
-<div class="video-frame {{ ($video['orientation'] ?? '') === 'vertical' ? 'video-vertical' : '' }}">
-<video controls playsinline preload="none" aria-label="{{ $video['title'] }}" @if(!empty($video['poster']) && preg_match('~^[a-zA-Z0-9_-]+\.(webp|jpg|jpeg|png)$~i',$video['poster']) && is_file(public_path('images/'.$video['poster']))) poster="/images/{{ $video['poster'] }}" @endif>
-<source src="/videos/{{ $video['file'] }}" type="{{ strtolower(pathinfo($video['file'], PATHINFO_EXTENSION)) === 'webm' ? 'video/webm' : 'video/mp4' }}">
-@if(!empty($video['captions']) && preg_match('~^[a-zA-Z0-9_-]+\.vtt$~i',$video['captions']) && is_file(public_path('videos/'.$video['captions'])))
-<track kind="captions" src="/videos/{{ $video['captions'] }}" srclang="id" label="Bahasa Indonesia">
-@endif
-Browser Anda belum mendukung pemutar video ini.
-</video></div>
-<div class="video-copy"><h3>{{ $video['title'] }}</h3>@if(!empty($video['description']))<p>{{ $video['description'] }}</p>@endif</div>
-</article>
+@foreach($youtubeVideos as $video)
+<article class="video-card"><div class="video-frame">
+<button type="button" class="youtube-play" data-youtube-id="{{ $video['youtube_id'] }}" aria-label="Putar {{ $video['title'] }}"><img src="https://i.ytimg.com/vi/{{ $video['youtube_id'] }}/hqdefault.jpg" loading="lazy" alt="" width="480" height="360"><span class="youtube-play-icon" aria-hidden="true">▶</span><span class="youtube-play-label">Putar video</span></button>
+<noscript><a href="https://www.youtube.com/watch?v={{ $video['youtube_id'] }}" target="_blank" rel="noopener noreferrer">Tonton di YouTube</a></noscript>
+</div><div class="video-copy"><h4>{{ $video['title'] }}</h4>@if(!empty($video['description']))<p>{{ $video['description'] }}</p>@endif<a class="media-external" href="https://www.youtube.com/watch?v={{ $video['youtube_id'] }}" target="_blank" rel="noopener noreferrer">Tonton di YouTube ↗</a></div></article>
 @endforeach
 </div>
 @else
-<div class="video-empty"><div class="video-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="10" width="36" height="28" rx="5"/><path d="m20 18 10 6-10 6z" stroke-linejoin="round"/></svg></div><h3>Dokumentasi video akan hadir</h3><p>Galeri ini sedang disiapkan untuk menampilkan video resmi Azzura Tour &amp; Travel.</p></div>
+<div class="media-empty"><span class="media-empty-symbol" aria-hidden="true">▷</span><div><h4>Video akan segera hadir</h4><p>Dokumentasi video resmi Azzura sedang disiapkan.</p></div></div>
+@endif
+<div class="media-heading instagram-heading"><div class="media-label"><span class="media-platform instagram-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></span><div><h3>Galeri Instagram</h3><p>@azzuratour_travel</p></div></div><a class="btn brown" href="https://www.instagram.com/azzuratour_travel/" target="_blank" rel="noopener noreferrer">Lihat Instagram ↗</a></div>
+@if(count($instagramPhotos))
+<div class="instagram-grid">
+@foreach($instagramPhotos as $photo)
+@php $postUrl = preg_match('~^https://www\.instagram\.com/(?:p|reel)/[A-Za-z0-9_-]+/?$~', $photo['post_url'] ?? '') ? $photo['post_url'] : 'https://www.instagram.com/azzuratour_travel/'; @endphp
+<a class="instagram-photo" href="{{ $postUrl }}" target="_blank" rel="noopener noreferrer"><img src="/images/{{ $photo['file'] }}" alt="{{ $photo['alt'] }}" loading="lazy" decoding="async"><span aria-hidden="true">↗</span></a>
+@endforeach
+</div>
+@else
+<div class="media-empty"><span class="media-empty-symbol" aria-hidden="true">▧</span><div><h4>Galeri foto sedang disiapkan</h4><p>Lihat dokumentasi Azzura melalui akun Instagram resmi.</p></div></div>
 @endif
 </div></section>
 <section class="section services" id="layanan"><div class="wrap"><div class="section-heading"><span class="eyebrow">Layanan Azzura</span><h2>Persiapkan perjalanan dengan tenang</h2><p>Mulai dengan informasi yang jelas dan komunikasi langsung bersama tim kami.</p></div><div class="services-grid"><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></span><h3>Pilihan program</h3><p>Haji, Umrah, dan wisata religi sesuai kebutuhan perjalanan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4m2 0h4"/></svg></span><h3>Informasi perjalanan</h3><p>Konsultasikan jadwal, harga, fasilitas, hotel dan persiapan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 11a8 8 0 0 1-8 8H4l2-5a8 8 0 1 1 14-3zM8 10h8m-8 4h5"/></svg></span><h3>Konsultasi langsung</h3><p>Hubungi tim Azzura melalui WhatsApp untuk informasi dan pendaftaran.</p></article></div></div></section>
@@ -243,4 +265,5 @@ Browser Anda belum mendukung pemutar video ini.
  schedule();
 })();
 
+document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListener('click',function(){const id=button.getAttribute('data-youtube-id');if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';iframe.title=button.getAttribute('aria-label')||'Video YouTube';iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allowFullscreen=true;button.parentNode.replaceChild(iframe,button);iframe.focus();}));
 </script></body></html>
