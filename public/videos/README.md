@@ -1,0 +1,2 @@
+# Azzura video gallery
+Add client-approved, web-optimized MP4 (H.264/AAC) or WebM files here and register them in resources/data/videos.php. Optional poster images go in public/images; Indonesian caption files (.vtt) go here. Avoid committing confidential or unpublished footage. For large video assets, production should use persistent media storage rather than Git. The homepage loads video data only on user interaction.
