@@ -50,3 +50,9 @@ All 35 business regressions, 81 responsive measurements, 10 desktop widths and n
 
 ## Copy Editing (pending regression)
 Read installed copy-editing skill 2.2.4. Focused clarity, terminology, voice, specific next steps, and evidence pass on public catalog/contact, affiliate registration, Duta and package detail. Preserve prices, claims, legal details, numbers and all executable logic. CMS-controlled copy and existing client taglines unchanged. No invented proof, urgency or guarantees. No expert panel or user research performed; no numerical copy score claimed.
+
+## Copy Editing final — run 48187366331
+81/81 responsive captures, zero overflow/errors, 35 regression scenarios and additional CTA checks passed. Promoted to main.
+
+## Optimize — pending regression
+Current bundled hero 288914 bytes; original brochures 218250, 201906, 234680 bytes. Existing resource observations use a reused browser context, not a controlled cold-load benchmark. Preserve existing WebP originals, generate 640px width variants at quality 86 for cards only, retain full-resolution on detail and high-DPR displays. Whitelist known files, fallback to originals if variants unavailable. Add cold browser contexts and compare forced-original vs responsive catalog bytes in the same CI run; test DPR1 and DPR3 and original detail resolution. No runtime image processing, no additional production dependency. No claim about real-world LCP/INP until field measurements exist. Generated assets committed only after checks succeed; remove one-time write permission before promotion.
