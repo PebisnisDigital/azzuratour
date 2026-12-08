@@ -12,6 +12,7 @@ require_once base_path('app/Support/AzzuraDutaManual.php');
 require_once base_path('app/Support/AzzuraCommissionAdmin.php');
 require_once base_path('app/Support/AzzuraAffiliatePrograms.php');
 require_once base_path('app/Support/AzzuraReferral.php');
+require_once base_path('app/Support/AzzuraCheckout.php');
 Route::view('/', 'home');
 Route::get('/program',function(Request $r){
  $today=(new \DateTimeImmutable('today',new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
@@ -79,6 +80,12 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/affiliate/{id}',function($id){$account=AzzuraDutaManual::query()->where('a.id',$id)->first();abort_unless($account,404);return view('admin.panel',['page'=>'affiliate-edit','account'=>$account]);})->whereNumber('id');
     Route::post('/affiliate/{id?}',function(Request $r,$id=null){$id=AzzuraDutaManual::save($r,$id?(int)$id:null);return redirect('/admin/affiliate/'.$id)->with('success','Akun affiliate berhasil disimpan.');})->where('id','[0-9]+');
     Route::post('/affiliate/{id}/magic',function($id){$link=AzzuraDutaManual::issue((int)$id);return redirect('/admin/affiliate/'.$id)->with('magic_link',$link)->with('success','Magic link baru dibuat. Salin atau kirim sekarang. Link lama dan sesi lama tidak berlaku.');})->whereNumber('id')->middleware('throttle:15,1');
+    Route::get('/jamaah',fn()=>view('admin.panel',['page'=>'jamaah','transactions'=>AzzuraCheckout::query()->orderByDesc('t.id')->paginate(30)]));
+    Route::get('/checkout',fn()=>view('admin.panel',['page'=>'checkout','programs'=>AzzuraCheckout::programs(),'accounts'=>AzzuraDutaManual::query()->where('a.enabled',true)->where('p.status','approved')->orderBy('p.name')->get()]));
+    Route::get('/checkout/lock',fn(Request $r)=>response()->json(AzzuraCheckout::lookup($r))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1');
+    Route::post('/checkout',function(Request $r){$id=AzzuraCheckout::create($r);return redirect('/admin/jamaah/'.$id)->with('success','Checkout manual berhasil disimpan.');});
+    Route::get('/jamaah/{id}',function($id){$tx=AzzuraCheckout::query()->where('t.id',$id)->first();abort_unless($tx,404);return view('admin.panel',['page'=>'jamaah-detail','tx'=>$tx,'entries'=>DB::table('jamaah_payment_entries')->where('transaction_id',$id)->orderByDesc('id')->get()]);})->whereNumber('id');
+    Route::post('/jamaah/{id}/payment',function(Request $r,$id){AzzuraCheckout::update($r,(int)$id);return redirect('/admin/jamaah/'.$id)->with('success','Riwayat pembayaran berhasil diperbarui.');})->whereNumber('id');
     Route::get('/content/article',function(){return view('admin.panel',['page'=>'list','rows'=>DB::table('cms_items')->where('kind','article')->orderByDesc('updated_at')->paginate(30)]);});
     Route::get('/content/article/new',fn()=>view('admin.panel',['page'=>'edit','row'=>null,'p'=>[]]));
     Route::get('/content/article/{id}',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('admin.panel',['page'=>'edit','row'=>$row,'p'=>json_decode($row->payload,true)??[]]);})->whereNumber('id');
@@ -100,7 +107,7 @@ Route::post('/duta/masuk',function(Request $r){AzzuraDutaManual::redeem($r);retu
 Route::redirect('/duta/login','/duta/masuk');
 Route::redirect('/duta/aktivasi','/duta/masuk');
 Route::prefix('duta')->middleware(AzzuraManualDutaGate::class)->group(function(){
- Route::get('/',function(Request $r){$account=AzzuraDutaManual::account($r);return view('duta.manual-dashboard',['account'=>$account,'balance'=>AzzuraFinance::balance((int)$account->id),'commissionPolicy'=>AzzuraFinance::policy(),'affiliatePrograms'=>AzzuraAffiliatePrograms::active(),'referralSettings'=>AzzuraReferral::settings()]);});
+ Route::get('/',function(Request $r){$account=AzzuraDutaManual::account($r);return view('duta.manual-dashboard',['account'=>$account,'balance'=>AzzuraFinance::balance((int)$account->id),'commissionPolicy'=>AzzuraFinance::policy(),'affiliatePrograms'=>AzzuraAffiliatePrograms::active(),'referralSettings'=>AzzuraReferral::settings(),'transactions'=>AzzuraCheckout::query()->where('t.affiliate_id',$account->id)->orderByDesc('t.id')->paginate(20)]);});
  Route::post('/logout',function(Request $r){$r->session()->forget(['duta_id','duta_version','duta_until']);$r->session()->regenerate();$r->session()->regenerateToken();return redirect('/duta/masuk');});
 });
 Route::get('/r/{code}',function(Request $r,$code){
