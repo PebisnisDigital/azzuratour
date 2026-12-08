@@ -34,7 +34,7 @@ with sync_playwright() as p:
     page.locator('button[type=submit]').click()
     expect(page).to_have_url(base+'/admin')
     page.goto(base+'/admin/checkout')
-    page.locator('#program-id').select_option(index=1)
+    page.locator('#program-id').select_option(value=page.locator('#program-id option').filter(has_text='Nisfu').get_attribute('value'))
     page.locator('#room').select_option('Quad')
     page.locator('#quantity').fill('2')
     total=page.locator('#total-preview').inner_text()
