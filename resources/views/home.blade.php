@@ -31,6 +31,29 @@
 .package-note{font-size:.72rem;color:var(--brown)}
 @media(min-width:761px) and (max-width:1020px){.program-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.package-actions{grid-template-columns:1fr}}
+
+/* HALALOVE: an exclusive editorial feature within the official Azzura palette. */
+.halalove{background:linear-gradient(120deg,var(--white),var(--cream));border-top:1px solid var(--line)}
+.halalove-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,84px);align-items:center}
+.halalove-art{position:relative;isolation:isolate;overflow:hidden;min-height:420px;padding:65px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border-radius:12px;background:radial-gradient(ellipse at 50% 36%,#fffdf8 0%,#FAF4E6 48%,#E6D5B8 100%);border:1px solid #B8860B45;color:var(--brown)}
+.halalove-arch{position:absolute;z-index:-1;inset:24px 9%;border:1px solid #B8860B66;border-radius:48% 48% 6px 6px}
+.halalove-arch:after{content:'';position:absolute;inset:8px;border:1px solid #B8860B33;border-radius:inherit}
+.halalove-mark{color:#B8860B;width:100px;height:78px;margin:0 auto 12px}
+.halalove-mark svg{width:100%;height:100%}
+.halalove-wordmark{font:500 clamp(2.2rem,4.1vw,4rem)/1.15 Georgia,serif;letter-spacing:.035em;white-space:nowrap;color:var(--brown)}
+.halalove-wordmark span{color:#9a6a20}
+.halalove-by{font-size:.9rem;letter-spacing:.16em;margin-top:5px;color:var(--brown)}
+.halalove-divider{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px auto 17px;color:#B8860B;width:160px}
+.halalove-divider:before,.halalove-divider:after{content:'';height:1px;flex:1;background:currentColor}
+.halalove-motto{font:italic 1.25rem Georgia,serif}
+.halalove-copy h2{font-size:clamp(2.6rem,4.6vw,4.6rem);line-height:1.05;color:var(--brown)}
+.halalove-copy h2 span{display:block;font:500 1.1rem/1.4 Georgia,serif;letter-spacing:.02em;margin:7px 0 0}
+.halalove-tagline{font:italic clamp(1.5rem,2.3vw,2.2rem)/1.3 Georgia,serif;color:#8a6221;margin:20px 0}
+.halalove-description{max-width:520px;font-size:1rem;color:var(--ink);line-height:1.85}
+.halalove-actions{margin-top:25px}
+.halalove-note{font-size:.78rem;color:var(--brown);margin-top:14px;max-width:500px}
+@media(min-width:761px) and (max-width:1020px){.navlinks{gap:14px;font-size:.82rem}.nav{gap:15px}.halalove-art{min-height:350px}}
+@media(max-width:760px){.halalove-grid{grid-template-columns:1fr;gap:26px}.halalove-art{min-height:320px;padding:45px 15px}.halalove-wordmark{font-size:clamp(2rem,10vw,3rem)}.halalove-copy h2{font-size:2.75rem}.halalove-tagline{margin:14px 0}.halalove-description{font-size:.95rem}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
@@ -43,7 +66,7 @@ $hasJamaahHero=is_file(public_path('images/makkah.webp')) && is_file(public_path
 $programs=require resource_path('data/programs.php');
 $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 @endphp
-<a class="skip" href="#main">Lewati ke konten</a><header class="header"><div class="wrap nav"><a href="/" aria-label="Azzura Tour dan Travel, beranda"><img class="logo" src="{{ $logo }}" alt="Azzura Tour &amp; Travel" width="220" height="120"><span class="brand-fallback" hidden>Azzura Tour &amp; Travel</span></a><button class="menu" id="menu" aria-expanded="false" aria-controls="navlinks">Menu ☰</button><nav id="navlinks" class="navlinks" aria-label="Navigasi utama"><a href="/" aria-current="page">Beranda</a><a href="#program">Program</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav><a class="btn primary nav-cta" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a></div></header>
+<a class="skip" href="#main">Lewati ke konten</a><header class="header"><div class="wrap nav"><a href="/" aria-label="Azzura Tour dan Travel, beranda"><img class="logo" src="{{ $logo }}" alt="Azzura Tour &amp; Travel" width="220" height="120"><span class="brand-fallback" hidden>Azzura Tour &amp; Travel</span></a><button class="menu" id="menu" aria-expanded="false" aria-controls="navlinks">Menu ☰</button><nav id="navlinks" class="navlinks" aria-label="Navigasi utama"><a href="/" aria-current="page">Beranda</a><a href="#program">Program</a><a href="#halalove">HALALOVE</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav><a class="btn primary nav-cta" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a></div></header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-title"><div class="hero-stage" id="hero-stage"><div class="hero-landscape"><img class="hero-panorama" src="/images/hero-azzura.webp" alt="Kolase visual perjalanan jamaah Azzura di Makkah dan Madinah" width="1672" height="941" fetchpriority="high"></div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">HAJI <span>·</span> UMRAH <span>·</span> WISATA RELIGI</div><h1 id="hero-title">Perjalanan Ibadah<br><em>Lebih Bermakna.</em></h1><p>Bersama Azzura Tour &amp; Travel.<br>Temukan program perjalanan ibadah yang sesuai dengan kebutuhan Anda.</p><div class="actions"><a class="btn primary" href="#program">Lihat Program <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">Kolase visual Makkah &amp; Madinah</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
 <section class="section programs" id="program"><div class="wrap"><div class="section-heading"><span class="eyebrow">Program perjalanan</span><h2>Program Unggulan Azzura</h2><p>Pilihan perjalanan umrah berdasarkan brosur Azzura Tour &amp; Travel.</p></div><div class="program-grid">
@@ -54,6 +77,24 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <div class="program-content"><span class="package-status{{ $past ? ' is-past' : '' }}">{{ $past ? 'Jadwal telah berlalu' : 'Jadwal sesuai brosur' }}</span><h3>{{ $p['name'] }}</h3><div class="package-date">{{ $p['dates'] }} <span>·</span> {{ $p['duration'] }}</div><div class="program-meta"><span>Maskapai</span><strong>{{ $p['airline'] }}</strong>@if($p['origin'])<span>Keberangkatan</span><strong>{{ $p['origin'] }}</strong>@endif<span>Hotel</span><strong>Bintang 3</strong></div><div class="package-price"><small>{{ $past ? 'Harga pada brosur lama' : 'Mulai dari · Quad' }}</small><strong>Rp {{ number_format($price,0,',','.') }}</strong></div><div class="package-actions"><a class="btn brown" href="{{ url('/program/'.$slug) }}">Lihat Detail →</a><a class="btn primary" href="{{ $wa.rawurlencode($past ? 'Assalamu’alaikum, mohon informasi jadwal terbaru program Umrah Garuda Indonesia Azzura Tour.' : 'Assalamu’alaikum, saya tertarik dengan '.$p['name'].'. Mohon informasi jadwal dan ketersediaannya.') }}" target="_blank" rel="noopener">{{ $past ? 'Tanya Jadwal Baru' : 'WhatsApp' }}</a></div>@if($p['note'])<small class="package-note">Durasi dan tanggal perlu dikonfirmasi.</small>@endif</div></article>
 @endforeach
 </div><p class="section-note">Harga dan jadwal mengacu pada brosur. Konfirmasikan ketersediaan, durasi, dan ketentuan kepada tim Azzura.</p></div></section>
+<section class="section halalove" id="halalove" aria-labelledby="halalove-title">
+<div class="wrap halalove-grid">
+<div class="halalove-art" aria-label="Identitas tipografi HALALOVE by AzzuraTour">
+<div class="halalove-arch" aria-hidden="true"></div>
+<div class="halalove-mark" aria-hidden="true"><svg viewBox="0 0 112 86" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="42" cy="48" r="25"/><circle cx="70" cy="48" r="25"/><path d="M56 5v12M50 11h12M26 17l5 5m55-5-5 5" stroke-linecap="round"/></svg></div>
+<div class="halalove-wordmark">HALA<span>LOVE</span></div>
+<div class="halalove-by">by AzzuraTour</div>
+<div class="halalove-divider" aria-hidden="true"><span>✦</span></div>
+<div class="halalove-motto" lang="en">From Love to Barakah.</div>
+</div>
+<div class="halalove-copy">
+<span class="eyebrow">Program spesial Azzura</span>
+<h2 id="halalove-title">HALALOVE <span>by AzzuraTour</span></h2>
+<p class="halalove-tagline" lang="en">From Love to Barakah.</p>
+<p class="halalove-description">Program perjalanan pernikahan Islami di Makkah untuk pasangan muda yang ingin menjadikan momen akad sebagai pengalaman spiritual yang istimewa.</p>
+<div class="halalove-actions"><a class="btn brown" href="{{ $wa.rawurlencode('Assalamu’alaikum, saya tertarik dengan program HALALOVE by AzzuraTour. Mohon informasi konsep perjalanan pernikahan Islami di Makkah, persyaratan, jadwal dan biaya.') }}" target="_blank" rel="noopener">Konsultasi HALALOVE <span aria-hidden="true">↗</span></a></div>
+<p class="halalove-note">Informasi jadwal, biaya, dan persyaratan akad dapat dikonsultasikan langsung dengan tim Azzura.</p>
+</div></div></section>
 <section class="section services" id="layanan"><div class="wrap"><div class="section-heading"><span class="eyebrow">Layanan Azzura</span><h2>Persiapkan perjalanan dengan tenang</h2><p>Mulai dengan informasi yang jelas dan komunikasi langsung bersama tim kami.</p></div><div class="services-grid"><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></span><h3>Pilihan program</h3><p>Haji, Umrah, dan wisata religi sesuai kebutuhan perjalanan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4m2 0h4"/></svg></span><h3>Informasi perjalanan</h3><p>Konsultasikan jadwal, harga, fasilitas, hotel dan persiapan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 11a8 8 0 0 1-8 8H4l2-5a8 8 0 1 1 14-3zM8 10h8m-8 4h5"/></svg></span><h3>Konsultasi langsung</h3><p>Hubungi tim Azzura melalui WhatsApp untuk informasi dan pendaftaran.</p></article></div></div></section>
 <section class="section about" id="tentang"><div class="wrap about-grid"><div class="about-media"><img src="/images/hero-azzura.webp" loading="lazy" alt="Kolase perjalanan jamaah di Makkah dan Madinah" width="1672" height="941"><span>MAKKAH · MADINAH</span></div><div class="about-copy"><span class="eyebrow">Tentang kami</span><h2>Azzura Tour &amp; Travel</h2><p>Azzura Tour &amp; Travel berfokus pada layanan Haji, Umrah, dan perjalanan wisata religi. Kami hadir sebagai tempat calon jamaah mencari informasi dan mendiskusikan persiapan perjalanan ibadah.</p><div class="director"><span>Direktur Utama</span><strong>Ust. Sunardi Badruzzaman, M.I.Kom</strong></div><div class="office"><span>Kantor Azzura</span><p>Surapati Core, Jl. KHP Hasan Mustopa No. 23 Blok M, Pasirlayung Kidul, Kota Bandung 40192.</p></div><a class="btn brown" href="{{ $hello }}" target="_blank" rel="noopener">Hubungi Azzura <span aria-hidden="true">↗</span></a></div></div></section>
 <section class="section contact" id="kontak"><div class="wrap contact-inner"><div class="contact-copy"><span class="eyebrow">Konsultasi perjalanan</span><h2>Awali perjalanan ibadah Anda</h2><p>Tanyakan pilihan program dan persiapannya langsung kepada tim Azzura Tour &amp; Travel.</p><a class="btn primary" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a><a class="phone" href="tel:+6281361377520">0813 6137 7520</a></div><div class="wrap hero-planner-wrap">
