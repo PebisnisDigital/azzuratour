@@ -54,6 +54,34 @@
 .halalove-note{font-size:.78rem;color:var(--brown);margin-top:14px;max-width:500px}
 @media(min-width:761px) and (max-width:1020px){.navlinks{gap:14px;font-size:.82rem}.nav{gap:15px}.halalove-art{min-height:350px}}
 @media(max-width:760px){.halalove-grid{grid-template-columns:1fr;gap:26px}.halalove-art{min-height:320px;padding:45px 15px}.halalove-wordmark{font-size:clamp(2rem,10vw,3rem)}.halalove-copy h2{font-size:2.75rem}.halalove-tagline{margin:14px 0}.halalove-description{font-size:.95rem}}
+
+/* UMROH PRIVÉ — exclusive Azzura feature, warm dark palette. */
+.prive{background:var(--deep);color:var(--cream);border-top:1px solid #D4AF3733}
+.prive-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(32px,5vw,72px);align-items:center}
+.prive-copy .eyebrow{color:#E6C66D}
+.prive-copy h2{font-size:clamp(2.45rem,4.5vw,4.35rem);color:var(--white);line-height:1.07}
+.prive-copy h2 span{display:block;font:500 1.12rem/1.5 Georgia,serif;color:var(--beige);letter-spacing:.03em;margin-top:8px}
+.prive-description{margin:22px 0 18px;color:var(--cream);line-height:1.85;font-size:1rem}
+.prive-tagline{font:italic clamp(1.5rem,2.5vw,2.15rem)/1.3 Georgia,serif;color:#EBD18A;margin-bottom:22px}
+.prive-features{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.prive-features span{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6D5B84D;border-radius:5px;padding:6px 10px;color:var(--beige);font-size:.75rem}
+.prive-features span:before{content:'✓';color:#E6C66D}
+.prive-inquiry{border-top:1px solid #D4AF3740;padding-top:20px}
+.prive-inquiry h3{font:600 1.25rem/1.4 Georgia,serif;color:var(--white)}
+.prive-inquiry p{color:var(--beige);font-size:.9rem;margin:9px 0 18px}
+.prive-art{position:relative;isolation:isolate;overflow:hidden;border:1px solid #D4AF3766;border-radius:12px;min-height:450px;display:grid;place-items:center;background:var(--brown);text-align:center;padding:35px 16px}
+.prive-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}
+.prive-art img.image-unavailable{visibility:hidden}
+.prive-art-shade{position:absolute;inset:0;background:linear-gradient(180deg,#20170f80,#382519b8 46%,#20170f87);z-index:-1}
+.prive-art-copy{border:1px solid #D4AF3790;border-radius:120px 120px 8px 8px;padding:32px 23px;background:#2E2A2440;color:#FAF4E6;max-width:100%;text-shadow:0 2px 15px #20170f}
+.prive-art-copy svg{color:#EBD18A;margin-bottom:14px}
+.prive-wordmark{font:500 clamp(1.8rem,3.1vw,3.1rem)/1.1 Georgia,serif;letter-spacing:.02em}
+.prive-wordmark span{color:#EBD18A}
+.prive-by{font-size:.82rem;letter-spacing:.15em;margin-top:9px}
+.prive-art-motto{font:italic 1.1rem Georgia,serif;color:#F3D684;border-top:1px solid #D4AF3760;margin-top:23px;padding-top:18px}
+.prive-caption{position:absolute;right:10px;bottom:10px;padding:3px 7px;font-size:.62rem;color:var(--cream);background:#2e2a2477}
+@media(min-width:761px) and (max-width:1150px){.navlinks{gap:12px;font-size:.78rem}.nav{gap:12px}.nav-cta{font-size:.76rem;padding:10px 12px}.prive-art{min-height:400px}}
+@media(max-width:760px){.prive-grid{grid-template-columns:1fr;gap:28px}.prive-art{grid-row:1;min-height:330px}.prive-wordmark{font-size:clamp(1.8rem,8vw,3rem)}.prive-copy h2{font-size:2.65rem}.prive-description{font-size:.95rem}.prive-inquiry h3{font-size:1.15rem}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
@@ -66,7 +94,7 @@ $hasJamaahHero=is_file(public_path('images/makkah.webp')) && is_file(public_path
 $programs=require resource_path('data/programs.php');
 $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
 @endphp
-<a class="skip" href="#main">Lewati ke konten</a><header class="header"><div class="wrap nav"><a href="/" aria-label="Azzura Tour dan Travel, beranda"><img class="logo" src="{{ $logo }}" alt="Azzura Tour &amp; Travel" width="220" height="120"><span class="brand-fallback" hidden>Azzura Tour &amp; Travel</span></a><button class="menu" id="menu" aria-expanded="false" aria-controls="navlinks">Menu ☰</button><nav id="navlinks" class="navlinks" aria-label="Navigasi utama"><a href="/" aria-current="page">Beranda</a><a href="#program">Program</a><a href="#halalove">HALALOVE</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav><a class="btn primary nav-cta" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a></div></header>
+<a class="skip" href="#main">Lewati ke konten</a><header class="header"><div class="wrap nav"><a href="/" aria-label="Azzura Tour dan Travel, beranda"><img class="logo" src="{{ $logo }}" alt="Azzura Tour &amp; Travel" width="220" height="120"><span class="brand-fallback" hidden>Azzura Tour &amp; Travel</span></a><button class="menu" id="menu" aria-expanded="false" aria-controls="navlinks">Menu ☰</button><nav id="navlinks" class="navlinks" aria-label="Navigasi utama"><a href="/" aria-current="page">Beranda</a><a href="#program">Program</a><a href="#halalove">HALALOVE</a><a href="#umroh-prive">Umroh Privé</a><a href="#tentang">Tentang Kami</a><a href="#kontak">Kontak</a></nav><a class="btn primary nav-cta" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a></div></header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-title"><div class="hero-stage" id="hero-stage"><div class="hero-landscape"><img class="hero-panorama" src="/images/hero-azzura.webp" alt="Kolase visual perjalanan jamaah Azzura di Makkah dan Madinah" width="1672" height="941" fetchpriority="high"></div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">HAJI <span>·</span> UMRAH <span>·</span> WISATA RELIGI</div><h1 id="hero-title">Perjalanan Ibadah<br><em>Lebih Bermakna.</em></h1><p>Bersama Azzura Tour &amp; Travel.<br>Temukan program perjalanan ibadah yang sesuai dengan kebutuhan Anda.</p><div class="actions"><a class="btn primary" href="#program">Lihat Program <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">Kolase visual Makkah &amp; Madinah</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
 <section class="section programs" id="program"><div class="wrap"><div class="section-heading"><span class="eyebrow">Program perjalanan</span><h2>Program Unggulan Azzura</h2><p>Pilihan perjalanan umrah berdasarkan brosur Azzura Tour &amp; Travel.</p></div><div class="program-grid">
@@ -95,6 +123,18 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <div class="halalove-actions"><a class="btn brown" href="{{ $wa.rawurlencode('Assalamu’alaikum, saya tertarik dengan program HALALOVE by AzzuraTour. Mohon informasi konsep perjalanan pernikahan Islami di Makkah, persyaratan, jadwal dan biaya.') }}" target="_blank" rel="noopener">Konsultasi HALALOVE <span aria-hidden="true">↗</span></a></div>
 <p class="halalove-note">Informasi jadwal, biaya, dan persyaratan akad dapat dikonsultasikan langsung dengan tim Azzura.</p>
 </div></div></section>
+<section class="section prive" id="umroh-prive" aria-labelledby="prive-title">
+<div class="wrap prive-grid">
+<div class="prive-copy">
+<span class="eyebrow">Program eksklusif Azzura</span>
+<h2 id="prive-title">UMROH PRIVÉ <span>by AzzuraTour</span></h2>
+<p class="prive-description">Nikmati perjalanan ibadah Umroh yang lebih personal, eksklusif, dan fleksibel. Atur perjalanan sesuai keinginan, mulai dari jadwal, akomodasi, hingga layanan khusus untuk kenyamanan beribadah di Tanah Suci.</p>
+<p class="prive-tagline" lang="en">Your Journey, Your Way.</p>
+<div class="prive-features"><span>Jadwal fleksibel</span><span>Akomodasi pilihan</span><span>Layanan personal</span></div>
+<div class="prive-inquiry"><h3>Ingin Umroh dengan cara yang lebih personal?</h3><p>Konsultasikan perjalanan impian Anda bersama AzzuraTour sekarang!</p><a class="btn primary" href="{{ $wa.rawurlencode('Assalamu’alaikum, saya tertarik dengan UMROH PRIVÉ by AzzuraTour. Saya ingin berkonsultasi mengenai jadwal, akomodasi dan layanan perjalanan umroh yang personal.') }}" target="_blank" rel="noopener">Konsultasi Umroh Privé <span aria-hidden="true">↗</span></a></div>
+</div>
+<div class="prive-art"><img src="/images/hero-azzura.webp" alt="Kolase visual Makkah dan Madinah dari aset Azzura" loading="lazy" decoding="async" width="1672" height="941"><div class="prive-art-shade"></div><div class="prive-art-copy"><svg viewBox="0 0 64 64" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M32 10l8 14 14 8-14 8-8 14-8-14-14-8 14-8zM32 24v16M24 32h16"/></svg><div class="prive-wordmark">UMROH <span>PRIVÉ</span></div><div class="prive-by">by AzzuraTour</div><div class="prive-art-motto" lang="en">Your Journey, Your Way.</div></div><small class="prive-caption">Kolase visual destinasi · Makkah &amp; Madinah</small></div>
+</div></section>
 <section class="section services" id="layanan"><div class="wrap"><div class="section-heading"><span class="eyebrow">Layanan Azzura</span><h2>Persiapkan perjalanan dengan tenang</h2><p>Mulai dengan informasi yang jelas dan komunikasi langsung bersama tim kami.</p></div><div class="services-grid"><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></svg></span><h3>Pilihan program</h3><p>Haji, Umrah, dan wisata religi sesuai kebutuhan perjalanan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h4m2 0h4"/></svg></span><h3>Informasi perjalanan</h3><p>Konsultasikan jadwal, harga, fasilitas, hotel dan persiapan.</p></article><article class="service"><span class="service-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 11a8 8 0 0 1-8 8H4l2-5a8 8 0 1 1 14-3zM8 10h8m-8 4h5"/></svg></span><h3>Konsultasi langsung</h3><p>Hubungi tim Azzura melalui WhatsApp untuk informasi dan pendaftaran.</p></article></div></div></section>
 <section class="section about" id="tentang"><div class="wrap about-grid"><div class="about-media"><img src="/images/hero-azzura.webp" loading="lazy" alt="Kolase perjalanan jamaah di Makkah dan Madinah" width="1672" height="941"><span>MAKKAH · MADINAH</span></div><div class="about-copy"><span class="eyebrow">Tentang kami</span><h2>Azzura Tour &amp; Travel</h2><p>Azzura Tour &amp; Travel berfokus pada layanan Haji, Umrah, dan perjalanan wisata religi. Kami hadir sebagai tempat calon jamaah mencari informasi dan mendiskusikan persiapan perjalanan ibadah.</p><div class="director"><span>Direktur Utama</span><strong>Ust. Sunardi Badruzzaman, M.I.Kom</strong></div><div class="office"><span>Kantor Azzura</span><p>Surapati Core, Jl. KHP Hasan Mustopa No. 23 Blok M, Pasirlayung Kidul, Kota Bandung 40192.</p></div><a class="btn brown" href="{{ $hello }}" target="_blank" rel="noopener">Hubungi Azzura <span aria-hidden="true">↗</span></a></div></div></section>
 <section class="section contact" id="kontak"><div class="wrap contact-inner"><div class="contact-copy"><span class="eyebrow">Konsultasi perjalanan</span><h2>Awali perjalanan ibadah Anda</h2><p>Tanyakan pilihan program dan persiapannya langsung kepada tim Azzura Tour &amp; Travel.</p><a class="btn primary" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp ↗</a><a class="phone" href="tel:+6281361377520">0813 6137 7520</a></div><div class="wrap hero-planner-wrap">
@@ -104,7 +144,7 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <div class="planner-fields">
 <label for="journey-month">Keberangkatan<input type="month" id="journey-month" aria-label="Bulan keberangkatan yang diinginkan"></label>
 <label for="journey-duration">Durasi<select id="journey-duration"><option value="">Fleksibel</option><option>7–10 hari</option><option>11–14 hari</option><option>Lebih dari 14 hari</option></select></label>
-<label for="journey-type">Program<select id="journey-type"><option value="">Semua program</option><option>Umrah</option><option>Haji</option><option>Wisata Religi</option></select></label>
+<label for="journey-type">Program<select id="journey-type"><option value="">Semua program</option><option>Umrah</option><option>Haji</option><option>Wisata Religi</option><option>HALALOVE</option><option>UMROH PRIVÉ</option></select></label>
 <label for="journey-budget">Anggaran<select id="journey-budget"><option value="">Diskusikan dulu</option><option>Di bawah Rp 30 juta</option><option>Rp 30–50 juta</option><option>Di atas Rp 50 juta</option></select></label>
 <button class="btn primary planner-submit" type="submit">Tanya Program <span aria-hidden="true">→</span></button>
 </div><small class="planner-disclaimer">Pilihan ini adalah preferensi konsultasi, bukan jadwal, harga atau ketersediaan paket.</small>
