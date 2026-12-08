@@ -6,7 +6,7 @@ class AzzuraResponseHeaders {
  public function handle(\Illuminate\Http\Request $request,\Closure $next) {
   $response=$next($request);
   $response->headers->set('X-Content-Type-Options','nosniff');
-  $response->headers->set('Referrer-Policy','strict-origin-when-cross-origin',false);
+  if(!$response->headers->has('Referrer-Policy'))$response->headers->set('Referrer-Policy','strict-origin-when-cross-origin');
   $response->headers->set('X-Frame-Options','SAMEORIGIN');
   if(!filter_var(env('AZZURA_INDEX_PUBLIC',false),FILTER_VALIDATE_BOOLEAN)||$request->is('admin','admin/*','duta','duta/*','r/*','konsultasi'))$response->headers->set('X-Robots-Tag','noindex, nofollow');
   return $response;
