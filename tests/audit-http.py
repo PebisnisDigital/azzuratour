@@ -1,0 +1,93 @@
+import urllib.request as u, urllib.parse as p, urllib.error, http.cookiejar, html.parser, os
+assert os.environ.get('DB_DATABASE')=='azzura_audit'
+BASE='http://127.0.0.1:8080'
+class NoRedirect(u.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs): return None
+def client():
+    return u.build_opener(u.HTTPCookieProcessor(http.cookiejar.CookieJar()),NoRedirect())
+def call(c,path,data=None,headers=None):
+    req=u.Request(BASE+path,p.urlencode(data).encode() if data is not None else None,headers or {})
+    try: res=c.open(req,timeout=15)
+    except urllib.error.HTTPError as e: res=e
+    return res.code,res.headers,res.read().decode('utf-8','replace')
+class Inputs(html.parser.HTMLParser):
+    def __init__(self,body):
+        super().__init__();self.fields={};self.feed(body)
+    def handle_starttag(self,tag,attrs):
+        if tag=='input':
+            a=dict(attrs);self.fields[a.get('id') or a.get('name')]=a.get('value','')
+def csrf(body): return Inputs(body).fields['_token']
+passed=failed=0
+def check(name,fn):
+    global passed,failed
+    try:
+        assert fn(), 'Assertion false'
+        print('PASS',name,flush=True);passed+=1
+    except Exception as e:
+        print('FAIL',name,type(e).__name__,str(e)[:180],flush=True);failed+=1
+def pages(c,paths):
+    ok=True
+    for path in paths:
+        code,_,body=call(c,path)
+        print('HTTP',code,path,flush=True)
+        if code!=200: ok=False
+    return ok
+anon=client();admin=client();duta=client();magic_token='';duta_csrf=''
+check('public routes render',lambda:pages(anon,['/','/program','/program/nisfu-syaban','/tentang-kami','/kontak','/artikel','/daftar-affiliate','/admin/login','/duta/masuk']))
+check('anonymous admin and affiliate access denied',lambda: all(call(anon,path)[0]==302 for path in ['/admin','/admin/affiliate','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals/1','/duta']))
+check('CSRF rejects anonymous write',lambda:call(anon,'/admin/login',{'email':'audit@example.invalid','password':'invalid'})[0]==419)
+def login():
+    code,_,body=call(admin,'/admin/login')
+    assert code==200
+    code,h,_=call(admin,'/admin/login',{'_token':csrf(body),'email':os.environ['AZZURA_ADMIN_EMAIL'],'password':os.environ['AZZURA_ADMIN_PASSWORD']})
+    return code==302 and p.urlparse(h['Location']).path=='/admin'
+check('admin login via actual HTTP session',login)
+check('admin screens render',lambda:pages(admin,['/admin','/admin/content/article','/admin/content/article/new','/admin/affiliate','/admin/affiliate/new','/admin/affiliate/1','/admin/affiliate/commissions','/admin/affiliate/programs','/admin/affiliate/locks','/admin/jamaah','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals','/admin/affiliate/withdrawals/1']))
+def draft():
+    _,_,body=call(admin,'/admin/content/article/new')
+    code,h,_=call(admin,'/admin/content/article',{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description'})
+    assert code==302
+    code,_,body=call(admin,'/admin/content/article/4/preview')
+    assert code==200 and 'Audit article private sentinel' in body
+    return 'Audit article private sentinel' not in call(anon,'/artikel')[2]
+check('draft article preview and public isolation',draft)
+def publish():
+    _,_,body=call(admin,'/admin/content/article/4')
+    code,_,_=call(admin,'/admin/content/article/4',{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description','published':1})
+    assert code==302
+    code,_,body=call(anon,'/artikel?q=Audit&kategori=Audit')
+    return code==200 and 'Audit article private sentinel' in body
+check('publish and category search',publish)
+def referral():
+    code,h,_=call(anon,'/r/audit-a/nisfu-syaban')
+    assert code==302 and p.urlparse(h['Location']).path=='/program/nisfu-syaban'
+    cookie=next(x for x in h.get_all('Set-Cookie',[]) if x.startswith('azzura_ref_v2='))
+    assert 'secure' in cookie.lower() and 'httponly' in cookie.lower()
+    code,_,body=call(anon,'/program/nisfu-syaban',headers={'Cookie':cookie.split(';')[0]})
+    return code==200 and 'audit-a' in body
+check('encrypted referral cookie reaches WhatsApp link',referral)
+def magic():
+    global magic_token,duta_csrf
+    _,_,body=call(admin,'/admin/affiliate/1')
+    code,h,_=call(admin,'/admin/affiliate/1/magic',{'_token':csrf(body)})
+    assert code==302
+    code,_,body=call(admin,'/admin/affiliate/1')
+    magic_token=p.urlparse(Inputs(body).fields['magic-link']).fragment
+    assert len(magic_token)==64
+    _,_,body=call(duta,'/duta/masuk')
+    code,h,_=call(duta,'/duta/masuk',{'_token':csrf(body),'token':magic_token})
+    assert code==302 and p.urlparse(h['Location']).path=='/duta'
+    code,_,body=call(duta,'/duta')
+    assert code==200 and 'Audit A' in body and 'Audit B' not in body
+    duta_csrf=csrf(body)
+    return True
+check('magic link via HTTP and dashboard isolation',magic)
+check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
+def reused():
+    other=client();_,_,body=call(other,'/duta/masuk')
+    code,_,_=call(other,'/duta/masuk',{'_token':csrf(body),'token':magic_token})
+    return code in (302,422) and call(other,'/duta')[0]==302
+check('used magic link cannot create second session',reused)
+check('affiliate logout redirects and blocks current session',lambda:call(duta,'/duta/logout',{'_token':duta_csrf})[0]==302 and call(duta,'/duta')[0]==302)
+print(f'HTTP AUDIT: {passed} passed, {failed} failed')
+raise SystemExit(1 if failed else 0)

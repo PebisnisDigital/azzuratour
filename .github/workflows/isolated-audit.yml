@@ -52,3 +52,13 @@ jobs:
           php artisan route:list
       - name: Exercise workflows
         run: php tests/audit-isolated.php
+      - name: HTTP smoke tests (isolated app)
+        env:
+          SESSION_DRIVER: file
+          SESSION_SECURE_COOKIE: 'false'
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-http.py || { tail -n 80 /tmp/azzura-http.log; exit 1; }
