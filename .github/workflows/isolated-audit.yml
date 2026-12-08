@@ -45,6 +45,10 @@ jobs:
           find app bootstrap database routes -name '*.php' -print0 | xargs -0 -n1 php -l
           composer install --no-interaction --prefer-dist
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+      - name: Dependency security audit and lock export
+        run: |
+          composer audit --locked --no-dev
+          python3 -c "import json; s=json.dumps(json.load(open('composer.lock')),ensure_ascii=True,separators=(',',':')); [print('AZZURA_LOCK_PART '+str(i)+' '+s[i:i+1600]) for i in range(0,len(s),1600)]"
       - name: Migrate isolated database
         run: |
           php artisan migrate --force
@@ -64,3 +68,24 @@ jobs:
           trap 'kill "$server_pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
           python3 tests/audit-http.py || { tail -n 80 /tmp/azzura-http.log; exit 1; }
+      - name: Install browser test runtime
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+      - name: Desktop and mobile browser regression
+        env:
+          SESSION_DRIVER: file
+          SESSION_SECURE_COOKIE: 'false'
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-browser.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-browser.py
+      - name: Upload test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: azzura-browser-audit
+          path: audit-screenshots/
+          retention-days: 7
