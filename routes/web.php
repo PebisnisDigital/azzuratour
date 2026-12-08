@@ -8,7 +8,20 @@ require_once base_path('app/Support/AzzuraAffiliate.php');
 require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraAdminAnalytics.php');
+require_once base_path('app/Support/AzzuraSeo.php');
 Route::view('/', 'home');
+Route::get('/program',function(Request $r){
+ $today=(new \DateTimeImmutable('today',new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
+ $programs=AzzuraCms::published('program');$filter=$r->query('status','active');if(!in_array($filter,['active','archive','all'],true))$filter='active';
+ $programs=array_filter($programs,fn($p)=>$filter==='all'||($filter==='active'?($p['departure']??'')>=$today:($p['departure']??'')<$today));
+ uasort($programs,fn($a,$b)=>strcmp($a['departure'],$b['departure']));
+ return view('public.catalog',compact('programs','today','filter'));
+});
+Route::view('/tentang-kami','public.about');
+Route::view('/kontak','public.contact');
+Route::get('/robots.txt',function(){return response(AzzuraSeo::enabled()?"User-agent: *\nDisallow: /admin\nDisallow: /duta\nDisallow: /r/\nDisallow: /konsultasi\nSitemap: ".AzzuraSeo::origin()."/sitemap.xml\n":"User-agent: *\nDisallow: /\n",200,['Content-Type'=>'text/plain; charset=UTF-8']);});
+Route::get('/sitemap.xml',function(){abort_unless(AzzuraSeo::enabled(),404);$xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';foreach(AzzuraSeo::urls() as $path)$xml.='<url><loc>'.htmlspecialchars(AzzuraSeo::origin().$path,ENT_XML1|ENT_QUOTES,'UTF-8').'</loc></url>';return response($xml.'</urlset>',200,['Content-Type'=>'application/xml; charset=UTF-8']);});
+
 Route::get('/program/{slug}', function (string $slug) {
     $programs = AzzuraCms::published('program');
     abort_unless(isset($programs[$slug]), 404);
