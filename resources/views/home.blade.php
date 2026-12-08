@@ -88,6 +88,20 @@ body{font-size:16px;line-height:1.7}
 .hero-fullscreen .hero-caption{padding-top:14px}
 @media(max-width:760px){.hero-fullscreen .hero-stage{min-height:max(100vh,660px);min-height:max(100svh,660px)}.hero.hero-fullscreen .hero-intro{padding:36px 0 30px;width:calc(100% - 36px)}.hero.hero-fullscreen h1{font-size:clamp(2.45rem,9vw,3.8rem)}.hero-fullscreen .hero-stage .hero-panorama{height:112%;top:-6%;object-fit:cover;object-position:50% 65%}.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,#FAF4E6 0%,rgba(250,244,230,.98) 12%,rgba(250,244,230,.92) 28%,rgba(250,244,230,.62) 41%,rgba(250,244,230,.06) 59%,transparent 69%,rgba(46,42,36,.20) 100%)}.hero-fullscreen .hero-planner-wrap{margin-top:18px}.hero-fullscreen .hero-scroll-cue{bottom:16px}}
 @media(prefers-reduced-motion:reduce){.hero-fullscreen .hero-stage .hero-panorama{transform:none!important;will-change:auto!important}}
+
+/* Warm cinematic grade, concentrated behind the text; preserve the pilgrims' faces. */
+.hero-fullscreen .hero-stage{background:#382519}
+.hero-fullscreen .hero-stage .hero-panorama{filter:brightness(.96) contrast(1.04) saturate(.96)}
+.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,rgba(30,22,17,.61) 0%,rgba(30,22,17,.54) 18%,rgba(30,22,17,.43) 37%,rgba(30,22,17,.10) 62%,rgba(30,22,17,.035) 82%,rgba(30,22,17,.19) 100%),radial-gradient(ellipse at 50% 25%,rgba(30,22,17,.19),transparent 68%);}
+.hero.hero-fullscreen h1{color:#FFFDF8;text-shadow:0 3px 22px rgba(20,13,8,.48)}
+.hero.hero-fullscreen h1 em{color:#F3D684;text-shadow:0 2px 18px rgba(20,13,8,.5)}
+.hero.hero-fullscreen h1 em:after{display:none}
+.hero.hero-fullscreen .hero-intro p{color:#FFF9EE;text-shadow:0 1px 8px #21150ee0,0 2px 20px #21150e99}
+.hero-fullscreen .hero-kicker{background:rgba(46,42,36,.42);border-color:#E6D5B877;color:#FAF4E6;box-shadow:none}
+.hero-fullscreen .hero-kicker-mark{color:#F3D684}
+.hero-fullscreen .hero-secondary{background:rgba(46,42,36,.48);border-color:#FAF4E6b0;color:#FFFDF8}
+.hero-fullscreen .hero-secondary:hover{background:#6F4E37}
+@media(max-width:760px){.hero-fullscreen .hero-stage .hero-azzura-landscape:after{background:linear-gradient(180deg,rgba(30,22,17,.66) 0%,rgba(30,22,17,.60) 23%,rgba(30,22,17,.46) 41%,rgba(30,22,17,.11) 65%,rgba(30,22,17,.035) 83%,rgba(30,22,17,.18) 100%)}}
 </style></head><body>
 @php
 $wa='https://wa.me/6281361377520?text=';
