@@ -1,0 +1,67 @@
+<?php
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Request;
+class AzzuraFinance {
+ public static function policy(){return DB::table('commission_settings')->where('id',1)->first();}
+ public static function money($amount):string {return 'Rp '.number_format((int)$amount,0,',','.');}
+ public static function balance(int $affiliate):array {
+  $earned=(int)DB::table('jamaah_transactions')->where('affiliate_id',$affiliate)->where('status','paid')->sum('commission_amount');
+  $reserved=(int)DB::table('commission_withdrawals')->where('affiliate_id',$affiliate)->whereIn('status',['pending','approved'])->sum('amount');
+  $paid=(int)DB::table('commission_withdrawals')->where('affiliate_id',$affiliate)->where('status','paid')->sum('amount');
+  return ['earned'=>$earned,'reserved'=>$reserved,'paid'=>$paid,'available'=>max(0,$earned-$reserved-$paid)];
+ }
+ public static function fail(string $key,string $message):void {throw ValidationException::withMessages([$key=>$message]);}
+ public static function create(Request $r):void {
+  $v=$r->validate(['lead_id'=>'required|integer|min:1','total'=>'required|integer|min:1|max:2000000000']);
+  DB::transaction(function()use($v){
+   $lead=DB::table('consultation_leads')->where('id',$v['lead_id'])->lockForUpdate()->first();abort_unless($lead,404);
+   if(DB::table('jamaah_transactions')->where('lead_id',$lead->id)->exists())self::fail('lead_id','Calon jamaah ini sudah memiliki transaksi.');
+   $policy=self::policy();$mode=$lead->affiliate_id?$policy->mode:'disabled';$value=$lead->affiliate_id?(int)$policy->value:0;
+   if($lead->affiliate_id&&$mode==='disabled')self::fail('lead_id','Atur kebijakan komisi terlebih dahulu untuk transaksi referral.');
+   $total=(int)$v['total'];$amount=$mode==='fixed'?$value:($mode==='percent'?intdiv($total*$value,10000):0);
+   if($amount>$total)self::fail('total','Komisi melebihi nilai transaksi.');
+   DB::table('jamaah_transactions')->insert(['lead_id'=>$lead->id,'affiliate_id'=>$lead->affiliate_id,'program'=>$lead->program,'total'=>$total,'commission_mode'=>$mode,'commission_value'=>$value,'commission_amount'=>$amount,'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
+  });
+ }
+ public static function settle(Request $r,int $id):void {
+  $v=$r->validate(['action'=>'required|in:paid,cancelled','payment_reference'=>'nullable|string|max:150','confirmed'=>'accepted']);
+  DB::transaction(function()use($v,$id){
+   $initial=DB::table('jamaah_transactions')->where('id',$id)->first();abort_unless($initial,404);
+   if($initial->affiliate_id)DB::table('affiliate_accounts')->where('id',$initial->affiliate_id)->lockForUpdate()->first();
+   $tx=DB::table('jamaah_transactions')->where('id',$id)->lockForUpdate()->first();if($tx->status!=='pending')self::fail('action','Transaksi sudah final dan tidak dapat diubah.');
+   $data=['status'=>$v['action'],'updated_at'=>now()];
+   if($v['action']==='paid'){
+    $ref=trim($v['payment_reference']??'');if(!$ref)self::fail('payment_reference','Masukkan bukti atau referensi pembayaran yang telah diverifikasi.');
+    if(DB::table('jamaah_transactions')->where('payment_reference',$ref)->exists())self::fail('payment_reference','Referensi pembayaran sudah digunakan.');
+    $data+=['payment_reference'=>$ref,'paid_at'=>now()];
+   }
+   DB::table('jamaah_transactions')->where('id',$id)->update($data);
+  });
+ }
+ public static function requestWithdrawal(Request $r,int $affiliate):void {
+  $v=$r->validate(['amount'=>'required|integer|min:1|max:2000000000','confirmed'=>'accepted']);
+  DB::transaction(function()use($v,$affiliate){
+   $a=DB::table('affiliate_accounts')->where('id',$affiliate)->lockForUpdate()->first();abort_unless($a&&$a->enabled,403);
+   if((int)$v['amount']>self::balance($affiliate)['available'])self::fail('amount','Saldo tersedia tidak mencukupi.');
+   DB::table('commission_withdrawals')->insert(['affiliate_id'=>$affiliate,'amount'=>(int)$v['amount'],'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
+  });
+ }
+ public static function updateWithdrawal(Request $r,int $id):void {
+  $v=$r->validate(['action'=>'required|in:approved,rejected,paid','transfer_reference'=>'nullable|string|max:150','admin_note'=>'nullable|string|max:500','confirmed'=>'accepted']);
+  DB::transaction(function()use($v,$id){
+   $initial=DB::table('commission_withdrawals')->where('id',$id)->first();abort_unless($initial,404);
+   DB::table('affiliate_accounts')->where('id',$initial->affiliate_id)->lockForUpdate()->first();
+   $w=DB::table('commission_withdrawals')->where('id',$id)->lockForUpdate()->first();
+   $allowed=['pending'=>['approved','rejected'],'approved'=>['paid','rejected']];
+   if(!in_array($v['action'],$allowed[$w->status]??[],true))self::fail('action','Perubahan status ini tidak diizinkan.');
+   $data=['status'=>$v['action'],'admin_note'=>$v['admin_note']??$w->admin_note,'updated_at'=>now()];
+   if($v['action']==='paid'){
+    $ref=trim($v['transfer_reference']??'');if(!$ref)self::fail('transfer_reference','Masukkan referensi transfer yang sudah berhasil.');
+    if(DB::table('commission_withdrawals')->where('transfer_reference',$ref)->exists())self::fail('transfer_reference','Referensi transfer sudah digunakan.');
+    $data+=['transfer_reference'=>$ref,'paid_at'=>now()];
+   }
+   DB::table('commission_withdrawals')->where('id',$id)->update($data);
+  });
+ }
+}
