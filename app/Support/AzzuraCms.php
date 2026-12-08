@@ -2,7 +2,6 @@
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
-use Closure;
 class AzzuraCms {
     public static function kinds(): array { return ['program'=>'Program Perjalanan','video'=>'Video YouTube','photo'=>'Foto Instagram','article'=>'Artikel']; }
     public static function published(string $kind): array {
@@ -59,7 +58,7 @@ class AzzuraCms {
             $v=$r->validate(['title'=>'required|string|max:180','youtube_id'=>'required|string|regex:/^[A-Za-z0-9_-]{11}$/','description'=>'nullable|string|max:2000']); return $v;
         }
         if($kind==='photo'){
-            $v=$r->validate(['alt'=>'required|string|max:200','post_url'=>'nullable|string|regex:~^https://www\.instagram\.com/(p|reel)/[A-Za-z0-9_-]+/?$~','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
+            $v=$r->validate(['alt'=>'required|string|max:200','post_url'=>['nullable','string','regex:~^https://www\.instagram\.com/(p|reel)/[A-Za-z0-9_-]+/?$~'],'image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
             $file=self::saveImage($r)??($old['file']??null); if(!$file)throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'Unggah foto Instagram yang diizinkan.']);
             return ['alt'=>$v['alt'],'post_url'=>$v['post_url']??null,'file'=>$file];
         }
@@ -68,7 +67,7 @@ class AzzuraCms {
     }
 }
 class AzzuraAdminGate {
-    public function handle(Request $r, Closure $next) {
+    public function handle(Request $r, \Closure $next) {
         if(!$r->session()->get('azzura_admin')) return redirect('/admin/login');
         return $next($r)->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');
     }
