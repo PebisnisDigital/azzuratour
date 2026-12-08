@@ -4,11 +4,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 require_once base_path('app/Support/AzzuraCms.php');
+require_once base_path('app/Support/AzzuraAffiliate.php');
 Route::view('/', 'home');
 Route::get('/program/{slug}', function (string $slug) {
     $programs = AzzuraCms::published('program');
     abort_unless(isset($programs[$slug]), 404);
-    return view('program-detail', ['p'=>$programs[$slug]]);
+    return view('program-detail', ['p'=>$programs[$slug],'slug'=>$slug]);
 })->where('slug','[a-z0-9-]+');
 
 Route::view('/daftar-affiliate', 'affiliate-register')->name('affiliate.register');
@@ -46,7 +47,61 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
         return redirect('/admin/content/'.$kind)->with('success','Konten berhasil disimpan.');
     })->where('id','[0-9]+');
     Route::post('/content/{kind}/{id}/delete',function($kind,$id){abort_unless(isset(AzzuraCms::kinds()[$kind]),404);DB::table('cms_items')->where('id',$id)->where('kind',$kind)->delete();return redirect('/admin/content/'.$kind)->with('success','Konten dihapus.');})->whereNumber('id');
-    Route::get('/affiliate',fn()=>view('admin.panel',['page'=>'affiliate','rows'=>DB::table('affiliate_applications')->orderByDesc('id')->paginate(30)]));
-    Route::post('/affiliate/{id}',function(Request $r,$id){$v=$r->validate(['status'=>'required|in:pending,contacted,approved,rejected']);DB::table('affiliate_applications')->where('id',$id)->update(['status'=>$v['status'],'updated_at'=>now()]);return redirect('/admin/affiliate')->with('success','Status pengajuan diperbarui.');})->whereNumber('id');
+    Route::get('/affiliate',fn()=>view('admin.panel',['page'=>'affiliate','rows'=>DB::table('affiliate_applications')->leftJoin('affiliate_accounts','affiliate_accounts.application_id','=','affiliate_applications.id')->select('affiliate_applications.*','affiliate_accounts.code as affiliate_code','affiliate_accounts.password_hash as account_password','affiliate_accounts.enabled as account_enabled','affiliate_accounts.referral_opens')->orderByDesc('affiliate_applications.id')->paginate(30)]));
+    Route::post('/affiliate/{id}',function(Request $r,$id){
+        $v=$r->validate(['status'=>'required|in:pending,contacted,approved,rejected']);
+        $link=DB::transaction(function()use($id,$v){
+          $app=DB::table('affiliate_applications')->where('id',$id)->lockForUpdate()->first();abort_unless($app,404);
+          DB::table('affiliate_applications')->where('id',$id)->update(['status'=>$v['status'],'updated_at'=>now()]);
+          if($v['status']==='approved')return AzzuraAffiliate::issue((int)$id);
+          DB::table('affiliate_accounts')->where('application_id',$id)->update(['enabled'=>false,'activation_hash'=>null,'activation_expires_at'=>null,'auth_version'=>DB::raw('auth_version + 1'),'updated_at'=>now()]);return null;
+        });
+        $res=redirect('/admin/affiliate')->with('success','Status pengajuan diperbarui.');if($link)$res->with('activation_link',$link);return $res;
+    })->whereNumber('id');
+    Route::post('/affiliate/{id}/activation',function($id){
+       $link=AzzuraAffiliate::issue((int)$id,true);return redirect('/admin/affiliate')->with('success','Link aktivasi / reset baru dibuat. Link lama tidak berlaku.')->with('activation_link',$link);
+    })->whereNumber('id');
+    Route::get('/leads',function(){return view('admin.panel',['page'=>'leads','rows'=>DB::table('consultation_leads')->leftJoin('affiliate_accounts','consultation_leads.affiliate_id','=','affiliate_accounts.id')->leftJoin('affiliate_applications','affiliate_accounts.application_id','=','affiliate_applications.id')->select('consultation_leads.*','affiliate_accounts.code as affiliate_code','affiliate_applications.name as affiliate_name')->orderByDesc('consultation_leads.id')->paginate(30)]);});
+    Route::post('/leads/{id}',function(Request $r,$id){$v=$r->validate(['status'=>'required|in:'.implode(',',array_keys(AzzuraAffiliate::statuses()))]);DB::table('consultation_leads')->where('id',$id)->update(['status'=>$v['status'],'updated_at'=>now()]);return redirect('/admin/leads')->with('success','Status calon jamaah diperbarui.');})->whereNumber('id');
     Route::get('/settings',fn()=>view('admin.panel',['page'=>'settings']));
+});
+
+Route::get('/r/{code}',function(Request $r,$code){
+ $a=DB::table('affiliate_accounts')->join('affiliate_applications','affiliate_applications.id','=','affiliate_accounts.application_id')->where('affiliate_accounts.code',$code)->where('affiliate_accounts.enabled',true)->whereNotNull('affiliate_accounts.password_hash')->where('affiliate_applications.status','approved')->select('affiliate_accounts.id','affiliate_accounts.code')->first();abort_unless($a,404);
+ DB::table('affiliate_accounts')->where('id',$a->id)->increment('referral_opens');
+ $res=redirect('/')->header('Cache-Control','no-store, private');
+ if(!AzzuraAffiliate::referral($r))$res->cookie('azzura_ref',$a->code,43200,'/',null,true,true,false,'lax');
+ return $res;
+})->where('code','[a-z0-9-]{3,32}')->middleware('throttle:120,1');
+Route::get('/konsultasi',function(Request $r){
+ return response()->view('duta.consultation',['programs'=>AzzuraCms::published('program'),'referral'=>AzzuraAffiliate::referral($r),'selected'=>(string)$r->query('program','')])->header('Cache-Control','no-store, private');
+});
+Route::post('/konsultasi',function(Request $r){
+ $v=$r->validate(['name'=>'required|string|max:100','whatsapp'=>'required|string|regex:/^[+0-9 ()-]{8,24}$/','program'=>'required|string|max:180','message'=>'nullable|string|max:2000','consent'=>'accepted']);
+ $digits=preg_replace('/\D/','',$v['whatsapp']);if(strlen($digits)<8||strlen($digits)>15)throw \Illuminate\Validation\ValidationException::withMessages(['whatsapp'=>'Nomor WhatsApp tidak valid.']);
+ $a=AzzuraAffiliate::referral($r);
+ DB::table('consultation_leads')->insert(['affiliate_id'=>$a->id??null,'name'=>$v['name'],'whatsapp'=>$v['whatsapp'],'program'=>$v['program'],'message'=>$v['message']??null,'status'=>'new','consented_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
+ return redirect('/konsultasi')->with('lead_success',true);
+})->middleware('throttle:5,1');
+Route::get('/duta/login',function(Request $r){if(AzzuraAffiliate::account($r))return redirect('/duta');return response()->view('duta.auth',['mode'=>'login'])->header('Cache-Control','no-store, private');});
+Route::post('/duta/login',function(Request $r){
+ $v=$r->validate(['email'=>'required|email|max:150','password'=>'required|string|max:200']);
+ $a=DB::table('affiliate_accounts')->join('affiliate_applications','affiliate_applications.id','=','affiliate_accounts.application_id')->where('affiliate_accounts.email',strtolower(trim($v['email'])))->where('affiliate_accounts.enabled',true)->where('affiliate_applications.status','approved')->select('affiliate_accounts.*')->first();
+ if(!$a||!$a->password_hash||!password_verify($v['password'],$a->password_hash))return back()->withErrors(['email'=>'Email atau password tidak valid.'])->withInput(['email'=>$v['email']]);
+ $r->session()->regenerate();$r->session()->put(['duta_id'=>$a->id,'duta_version'=>$a->auth_version]);return redirect('/duta');
+})->middleware('throttle:5,1');
+Route::get('/duta/aktivasi',fn()=>response()->view('duta.auth',['mode'=>'activate'])->header('Cache-Control','no-store, private')->header('Referrer-Policy','no-referrer'));
+Route::post('/duta/aktivasi',function(Request $r){
+ $v=$r->validate(['token'=>'required|string|size:64','password'=>'required|string|min:12|max:72|confirmed']);
+ if(strlen($v['password'])>72)throw \Illuminate\Validation\ValidationException::withMessages(['password'=>'Password maksimal 72 byte.']);
+ DB::transaction(function()use($v){
+  $a=DB::table('affiliate_accounts')->where('activation_hash',hash('sha256',$v['token']))->where('activation_expires_at','>',now())->where('enabled',true)->lockForUpdate()->first();
+  if(!$a||!DB::table('affiliate_applications')->where('id',$a->application_id)->where('status','approved')->exists())throw \Illuminate\Validation\ValidationException::withMessages(['token'=>'Link aktivasi tidak valid atau sudah kedaluwarsa. Hubungi admin.']);
+  DB::table('affiliate_accounts')->where('id',$a->id)->update(['password_hash'=>password_hash($v['password'],PASSWORD_DEFAULT),'activation_hash'=>null,'activation_expires_at'=>null,'auth_version'=>DB::raw('auth_version + 1'),'updated_at'=>now()]);
+ });
+ $r->session()->forget(['duta_id','duta_version']);$r->session()->regenerate();return redirect('/duta/login')->with('success','Password berhasil dibuat. Silakan masuk.');
+})->middleware('throttle:5,1');
+Route::prefix('duta')->middleware(AzzuraDutaGate::class)->group(function(){
+ Route::get('/',function(Request $r){$a=AzzuraAffiliate::account($r);$base=DB::table('consultation_leads')->where('affiliate_id',$a->id);return view('duta.dashboard',['account'=>$a,'total'=>(clone $base)->count(),'leads'=>(clone $base)->select('id','program','status','created_at')->orderByDesc('id')->paginate(20)]);});
+ Route::post('/logout',function(Request $r){$r->session()->forget(['duta_id','duta_version']);$r->session()->regenerate();$r->session()->regenerateToken();return redirect('/duta/login');});
 });
