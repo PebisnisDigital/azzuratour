@@ -1,0 +1,25 @@
+# Azzura UI/UX audit — preliminary browser evidence (8 December 2026)
+
+Status: PARTIAL / single-context review. Impeccable v4.13.1 audit and critique guidance read; bundled detector and separate subagents not executed. Screenshot contact sheets not yet inspected. No app changes or production data modifications.
+
+Base commit: 73222778df093a351865f7c926e715821c2a2974.
+Evidence: GitHub Actions run 48102298572; artifact 16187880347. Chromium with isolated MySQL database, fixture records, not physical devices.
+
+## Verified measurements
+- 78/78 page/viewport captures returned HTTP 200; no pageerror events or completed broken image elements at measurement time.
+- 11 captures had document horizontal overflow at 1366px: homepage, program index, package detail, About, Articles, Contact, Duta registration, cookie preferences, and homepage sections HALALOVE, Privé, Gallery. Maximum measured width 1484px. The overflowing element is shared nav CTA.
+- Public captures at widths 360/390/768/1024px had no document horizontal overflow. Nine admin routes at 390/768/1366px had no document overflow.
+- Measured footer navigation links at 390px height 23px, credits text 10.56px. This is a readability/touch comfort opportunity, not a blanket WCAG violation; inline/spaced targets may meet exceptions.
+- Browser dashboard Duta capture was blocked because Playwright dismissed the magic-link generation confirmation by default. Retry explicitly accepts the confirmation on disposable data. Previous isolated logic tests passed, and no Duta functionality defect is established from this failure.
+
+## Priorities
+P1 — Shared desktop header overflows at 1366px. Fix nav layout in public-shell-styles.blade.php, preserve all nine links and consultation CTA, test around 1020/1350/1366/1440/1600 breakpoints. Use fit-safe layout or accessible compact nav, not overflow:hidden.
+P2 — Footer tap areas and small caption sizes. Increase readability without hiding attributions, test mobile.
+P2 — Closed admin drawer is translated offscreen; verify keyboard focus and inert/visibility behavior before patching. Offscreen drawer metrics are not page overflow.
+P2 — Repeated CSS and inconsistent token use across public/admin/Duta; consolidate carefully, maintain approved brand.
+P3 — Visual critique of spacing, imagery and hierarchy deferred until screenshots are inspected.
+
+## Protected invariants
+Keep PPIU 91204112005570002, affiliate registration 08131502025, main WA 081361377520. Preserve affiliate, payment, commission, auth and lock semantics. No live data changes. No scoring of visual quality or full WCAG claim without sufficient evidence.
+
+Next: complete Duta capture and screenshot review; prioritize header and keyboard usability; run all 35 isolated regressions before merging app changes.

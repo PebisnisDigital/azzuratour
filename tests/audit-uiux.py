@@ -62,11 +62,13 @@ with sync_playwright() as p:
             capture(admin,name,route,w,h)
     # Generate affiliate magic link in isolated database, not real customer data.
     admin.goto(base+'/admin/affiliate/1')
+    admin.once('dialog',lambda dialog: dialog.accept())
     admin.locator('form[action$="/magic"] button').click()
-    token=admin.locator('#magic-link').input_value()
+    token=admin.locator('#magic-link').input_value(timeout=8000)
     duta=browser.new_page()
     duta.goto(token.replace('http://127.0.0.1:8080',base))
     duta.locator('#enter').click()
+    duta.wait_for_url(base+'/duta',timeout=10000)
     for w,h in [(390,844),(768,1024),(1366,900)]:
         capture(duta,'duta','/duta',w,h)
     browser.close()
