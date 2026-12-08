@@ -24,7 +24,7 @@ Route::post('/daftar-affiliate',function(Request $r){
     catch(\Throwable $e){report($e);return back()->withErrors(['database'=>'Pendaftaran belum tersimpan. Silakan coba kembali atau hubungi tim Azzura.'])->withInput();}
     return redirect('/daftar-affiliate#pendaftaran')->with('affiliate_success',true);
 })->middleware('throttle:5,1');
-Route::get('/admin/login',function(Request $r){if($r->session()->get('azzura_admin'))return redirect('/admin');return view('admin.login',['configured'=>strlen((string)env('AZZURA_ADMIN_PASSWORD'))>=12 && (bool)env('AZZURA_ADMIN_EMAIL')])->header('Cache-Control','no-store');});
+Route::get('/admin/login',function(Request $r){if($r->session()->get('azzura_admin'))return redirect('/admin');return response()->view('admin.login',['configured'=>strlen((string)env('AZZURA_ADMIN_PASSWORD'))>=12 && (bool)env('AZZURA_ADMIN_EMAIL')])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',function(Request $r){
     $v=$r->validate(['email'=>'required|email|max:150','password'=>'required|string|max:200']);
     $email=(string)env('AZZURA_ADMIN_EMAIL');$password=(string)env('AZZURA_ADMIN_PASSWORD');
