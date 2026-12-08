@@ -7,5 +7,5 @@ Route::get('/program/{slug}', function (string $slug) {
     return view('program-detail', ['p'=>$programs[$slug]]);
 })->where('slug','[a-z0-9-]+');
 
-Route::view('/daftar-affilaite', 'affiliate-register')->name('affiliate.register');
-Route::redirect('/daftar-affiliate', '/daftar-affilaite', 302);
+Route::view('/daftar-affiliate', 'affiliate-register')->name('affiliate.register');
+Route::redirect('/daftar-affilaite', '/daftar-affiliate', 301);
