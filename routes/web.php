@@ -9,6 +9,7 @@ require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraAdminAnalytics.php');
 require_once base_path('app/Support/AzzuraSeo.php');
+require_once base_path('app/Support/AzzuraPolicies.php');
 Route::view('/', 'home');
 Route::get('/program',function(Request $r){
  $today=(new \DateTimeImmutable('today',new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
@@ -80,7 +81,7 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     })->whereNumber('id');
     Route::get('/leads',function(){return view('admin.panel',['page'=>'leads','rows'=>DB::table('consultation_leads')->leftJoin('affiliate_accounts','consultation_leads.affiliate_id','=','affiliate_accounts.id')->leftJoin('affiliate_applications','affiliate_accounts.application_id','=','affiliate_applications.id')->select('consultation_leads.*','affiliate_accounts.code as affiliate_code','affiliate_applications.name as affiliate_name')->orderByDesc('consultation_leads.id')->paginate(30)]);});
     Route::post('/leads/{id}',function(Request $r,$id){$v=$r->validate(['status'=>'required|in:'.implode(',',array_keys(AzzuraAffiliate::statuses()))]);DB::table('consultation_leads')->where('id',$id)->update(['status'=>$v['status'],'updated_at'=>now()]);return redirect('/admin/leads')->with('success','Status calon jamaah diperbarui.');})->whereNumber('id');
-    Route::get('/transactions',function(){return view('admin.panel',['page'=>'transactions','transactions'=>DB::table('jamaah_transactions')->join('consultation_leads','consultation_leads.id','=','jamaah_transactions.lead_id')->leftJoin('affiliate_accounts','affiliate_accounts.id','=','jamaah_transactions.affiliate_id')->select('jamaah_transactions.*','consultation_leads.name as jamaah','affiliate_accounts.code')->orderByDesc('jamaah_transactions.id')->paginate(30),'availableLeads'=>DB::table('consultation_leads')->whereNotExists(function($q){$q->selectRaw('1')->from('jamaah_transactions')->whereColumn('jamaah_transactions.lead_id','consultation_leads.id');})->orderByDesc('id')->limit(200)->get(),'policy'=>AzzuraFinance::policy()]);});
+    Route::get('/transactions',function(){return view('admin.panel',['page'=>'transactions','transactions'=>DB::table('jamaah_transactions')->join('consultation_leads','consultation_leads.id','=','jamaah_transactions.lead_id')->leftJoin('affiliate_accounts','affiliate_accounts.id','=','jamaah_transactions.affiliate_id')->select('jamaah_transactions.*','consultation_leads.name as jamaah','affiliate_accounts.code')->orderByDesc('jamaah_transactions.id')->paginate(30),'availableLeads'=>DB::table('consultation_leads')->whereNotExists(function($q){$q->selectRaw('1')->from('jamaah_transactions')->whereColumn('jamaah_transactions.lead_id','consultation_leads.id');})->orderByDesc('id')->limit(200)->get(),'policy'=>AzzuraFinance::policy(),'policyPrograms'=>AzzuraPolicies::programs()]);});
     Route::post('/transactions',function(Request $r){AzzuraFinance::create($r);return redirect('/admin/transactions')->with('success','Transaksi dicatat. Komisi belum masuk saldo hingga pembayaran lunas diverifikasi.');});
     Route::post('/transactions/{id}',function(Request $r,$id){AzzuraFinance::settle($r,(int)$id);return redirect('/admin/transactions')->with('success','Status transaksi diperbarui.');})->whereNumber('id');
     Route::get('/commissions',function(){return view('admin.panel',['page'=>'commissions','policy'=>AzzuraFinance::policy(),'accounts'=>DB::table('affiliate_accounts')->join('affiliate_applications','affiliate_applications.id','=','affiliate_accounts.application_id')->select('affiliate_accounts.id','affiliate_accounts.code','affiliate_applications.name')->orderByDesc('affiliate_accounts.id')->paginate(30)]);});
@@ -93,6 +94,17 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     });
     Route::get('/withdrawals',function(){return view('admin.panel',['page'=>'withdrawals','withdrawals'=>DB::table('commission_withdrawals')->join('affiliate_accounts','affiliate_accounts.id','=','commission_withdrawals.affiliate_id')->join('affiliate_applications','affiliate_applications.id','=','affiliate_accounts.application_id')->select('commission_withdrawals.*','affiliate_applications.name','affiliate_applications.whatsapp','affiliate_accounts.code')->orderByDesc('commission_withdrawals.id')->paginate(30)]);});
     Route::post('/withdrawals/{id}',function(Request $r,$id){AzzuraFinance::updateWithdrawal($r,(int)$id);return redirect('/admin/withdrawals')->with('success','Status pencairan diperbarui.');})->whereNumber('id');
+    Route::get('/policies',function(Request $r){
+      $programs=AzzuraPolicies::programs();$selected=(int)$r->query('program',0);
+      $program=$programs->firstWhere('id',$selected);
+      return view('admin.panel',['page'=>'policies','programs'=>$programs,'program'=>$program,'rules'=>$program?AzzuraPolicies::get($selected):null]);
+    });
+    Route::post('/policies/{id}',function(Request $r,$id){AzzuraPolicies::save($r,(int)$id);return redirect('/admin/policies?program='.$id)->with('success','Ketentuan paket disimpan.');})->whereNumber('id');
+    Route::post('/commissions/withdrawal-policy',function(Request $r){
+      $v=$r->validate(['minimum_withdrawal'=>'nullable|integer|min:1|max:2000000000','terms'=>'nullable|string|max:10000','payout_schedule'=>'nullable|string|max:2000']);
+      DB::table('commission_settings')->where('id',1)->update(['minimum_withdrawal'=>$v['minimum_withdrawal']??null,'terms'=>$v['terms']??null,'payout_schedule'=>$v['payout_schedule']??null,'updated_at'=>now()]);
+      return redirect('/admin/commissions')->with('success','Ketentuan Duta dan pencairan disimpan.');
+    });
     Route::get('/settings',fn()=>view('admin.panel',['page'=>'settings','site'=>AzzuraSite::all(),'groups'=>AzzuraSite::groups(),'imageFields'=>AzzuraSite::images()]));
     Route::post('/settings/text/{group}',function(Request $r,$group){AzzuraSite::save($r,$group);return redirect('/admin/settings#'.$group)->with('success','Pengaturan website tersimpan.');});
     Route::post('/settings/image/{key}',function(Request $r,$key){AzzuraSite::saveImage($r,$key);return redirect('/admin/settings#media')->with('success','Gambar website berhasil diperbarui.');});
@@ -135,7 +147,7 @@ Route::post('/duta/aktivasi',function(Request $r){
  $r->session()->forget(['duta_id','duta_version']);$r->session()->regenerate();return redirect('/duta/login')->with('success','Password berhasil dibuat. Silakan masuk.');
 })->middleware('throttle:5,1');
 Route::prefix('duta')->middleware(AzzuraDutaGate::class)->group(function(){
- Route::get('/',function(Request $r){$a=AzzuraAffiliate::account($r);$base=DB::table('consultation_leads')->where('affiliate_id',$a->id);return view('duta.dashboard',['account'=>$a,'total'=>(clone $base)->count(),'leads'=>(clone $base)->select('id','program','status','created_at')->orderByDesc('id')->paginate(20),'balance'=>AzzuraFinance::balance((int)$a->id),'transactions'=>DB::table('jamaah_transactions')->where('affiliate_id',$a->id)->select('id','program','commission_amount','status','created_at')->orderByDesc('id')->limit(30)->get(),'withdrawals'=>DB::table('commission_withdrawals')->where('affiliate_id',$a->id)->orderByDesc('id')->limit(30)->get()]);});
+ Route::get('/',function(Request $r){$a=AzzuraAffiliate::account($r);$base=DB::table('consultation_leads')->where('affiliate_id',$a->id);return view('duta.dashboard',['account'=>$a,'total'=>(clone $base)->count(),'leads'=>(clone $base)->select('id','program','status','created_at')->orderByDesc('id')->paginate(20),'balance'=>AzzuraFinance::balance((int)$a->id),'commissionPolicy'=>AzzuraFinance::policy(),'transactions'=>DB::table('jamaah_transactions')->where('affiliate_id',$a->id)->select('id','program','commission_amount','status','created_at')->orderByDesc('id')->limit(30)->get(),'withdrawals'=>DB::table('commission_withdrawals')->where('affiliate_id',$a->id)->orderByDesc('id')->limit(30)->get()]);});
  Route::post('/withdrawals',function(Request $r){$a=AzzuraAffiliate::account($r);AzzuraFinance::requestWithdrawal($r,(int)$a->id);return redirect('/duta#komisi')->with('success','Pengajuan pencairan diterima. Admin akan memverifikasi.');})->middleware('throttle:5,1');
  Route::post('/logout',function(Request $r){$r->session()->forget(['duta_id','duta_version']);$r->session()->regenerate();$r->session()->regenerateToken();return redirect('/duta/login');});
 });

@@ -13,12 +13,12 @@ class AzzuraFinance {
  }
  public static function fail(string $key,string $message):void {throw ValidationException::withMessages([$key=>$message]);}
  public static function create(Request $r):void {
-  $v=$r->validate(['lead_id'=>'required|integer|min:1','total'=>'required|integer|min:1|max:2000000000']);
+  $v=$r->validate(['lead_id'=>'required|integer|min:1','total'=>'required|integer|min:1|max:2000000000','program_id'=>'nullable|integer|min:1']);
   DB::transaction(function()use($v){
    $lead=DB::table('consultation_leads')->where('id',$v['lead_id'])->lockForUpdate()->first();abort_unless($lead,404);
    if(DB::table('jamaah_transactions')->where('lead_id',$lead->id)->exists())self::fail('lead_id','Calon jamaah ini sudah memiliki transaksi.');
-   $policy=self::policy();$mode=$lead->affiliate_id?$policy->mode:'disabled';$value=$lead->affiliate_id?(int)$policy->value:0;
-   if($lead->affiliate_id&&$mode==='disabled')self::fail('lead_id','Atur kebijakan komisi terlebih dahulu untuk transaksi referral.');
+   $policy=$lead->affiliate_id?AzzuraPolicies::commissionFor($lead->program,isset($v['program_id'])?(int)$v['program_id']:null):self::policy();$mode=$lead->affiliate_id?$policy->mode:'disabled';$value=$lead->affiliate_id?(int)$policy->value:0;
+   if($lead->affiliate_id&&$mode==='disabled'){ $configured=isset($v['program_id'])?AzzuraPolicies::get((int)$v['program_id']):null; if(!$configured||$configured->commission_mode!=='disabled')self::fail('lead_id','Atur komisi terlebih dahulu atau pilih paket dengan aturan Tanpa Komisi yang eksplisit.'); }
    $total=(int)$v['total'];$amount=$mode==='fixed'?$value:($mode==='percent'?intdiv($total*$value,10000):0);
    if($amount>$total)self::fail('total','Komisi melebihi nilai transaksi.');
    DB::table('jamaah_transactions')->insert(['lead_id'=>$lead->id,'affiliate_id'=>$lead->affiliate_id,'program'=>$lead->program,'total'=>$total,'commission_mode'=>$mode,'commission_value'=>$value,'commission_amount'=>$amount,'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
@@ -43,6 +43,7 @@ class AzzuraFinance {
   $v=$r->validate(['amount'=>'required|integer|min:1|max:2000000000','confirmed'=>'accepted']);
   DB::transaction(function()use($v,$affiliate){
    $a=DB::table('affiliate_accounts')->where('id',$affiliate)->lockForUpdate()->first();abort_unless($a&&$a->enabled,403);
+   $minimum=self::policy()->minimum_withdrawal;if($minimum!==null&&(int)$v['amount']<(int)$minimum)self::fail('amount','Minimal pencairan '.self::money($minimum).'.');
    if((int)$v['amount']>self::balance($affiliate)['available'])self::fail('amount','Saldo tersedia tidak mencukupi.');
    DB::table('commission_withdrawals')->insert(['affiliate_id'=>$affiliate,'amount'=>(int)$v['amount'],'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
   });
