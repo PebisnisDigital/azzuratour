@@ -65,7 +65,7 @@ class AzzuraCheckout {
   $ref=trim($reference??'');if($ref==='')AzzuraFinance::fail('reference','Masukkan referensi pembayaran / refund yang telah diverifikasi.');
   if(DB::table('jamaah_payment_entries')->where('reference',$ref)->exists()||DB::table('jamaah_transactions')->where('payment_reference',$ref)->exists())AzzuraFinance::fail('reference','Referensi sudah digunakan.');
   $t=DB::table('jamaah_transactions')->where('id',$id)->lockForUpdate()->first();abort_unless($t,404);
-  if($t->checkout_key===null||$t->status!=='pending')AzzuraFinance::fail('amount','Hanya transaksi manual yang belum lunas dapat menerima pencatatan tahap ini.');
+  if($t->checkout_key===null||!in_array($t->status,['pending','paid'],true)||($t->status==='paid'&&$kind!=='refund'))AzzuraFinance::fail('amount','Transaksi tidak menerima tindakan pembayaran ini.');
   $next=(int)$t->paid_amount+($kind==='payment'?$amount:-$amount);
   if($amount<=0||$next<0||$next>(int)$t->total)AzzuraFinance::fail('amount','Nominal melebihi sisa tagihan atau saldo pembayaran.');
   DB::table('jamaah_payment_entries')->insert(['transaction_id'=>$id,'kind'=>$kind,'amount'=>$amount,'reference'=>$ref,'note'=>$note,'created_at'=>now()]);
@@ -78,7 +78,7 @@ class AzzuraCheckout {
    $initial=DB::table('jamaah_transactions')->where('id',$id)->first();abort_unless($initial,404);
    if($initial->affiliate_id)DB::table('affiliate_accounts')->where('id',$initial->affiliate_id)->lockForUpdate()->first();
    $t=DB::table('jamaah_transactions')->where('id',$id)->lockForUpdate()->first();
-   if($t->checkout_key===null||$t->status!=='pending')AzzuraFinance::fail('action','Transaksi historis, lunas, atau dibatalkan tidak dapat diubah melalui formulir ini.');
+   if($t->checkout_key===null||!in_array($t->status,['pending','paid'],true)||($t->status==='paid'&&$v['action']!=='refund'))AzzuraFinance::fail('action','Transaksi historis atau batal tidak dapat diubah. Transaksi lunas hanya menerima refund terverifikasi.');
    if($v['action']==='cancel'){
     if((int)$t->paid_amount!==0)AzzuraFinance::fail('action','Catat refund yang benar-benar dikembalikan terlebih dahulu hingga pembayaran bersih nol.');
     if(trim($v['note']??'')==='')AzzuraFinance::fail('note','Alasan pembatalan wajib diisi.');
