@@ -4,5 +4,5 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . .
 RUN mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
-ENV APP_ENV=production APP_DEBUG=false SESSION_DRIVER=array CACHE_STORE=array LOG_CHANNEL=stderr
-CMD ["sh","-c","mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; export APP_KEY=${APP_KEY:-base64:$(php -r 'echo base64_encode(random_bytes(32));')}; exec php -S 0.0.0.0:${PORT:-8080} -t public public/index.php"]
+ENV APP_ENV=production APP_DEBUG=false SESSION_DRIVER=file CACHE_STORE=file LOG_CHANNEL=stderr
+CMD ["sh","-c","mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache; export APP_KEY=${APP_KEY:-base64:$(php -r 'echo base64_encode(random_bytes(32));')}; if [ -n \"$DB_HOST\" ]; then for attempt in 1 2 3 4 5; do php artisan migrate --force && break; sleep 3; done; fi; exec php -S 0.0.0.0:${PORT:-8080} -t public public/index.php"]
