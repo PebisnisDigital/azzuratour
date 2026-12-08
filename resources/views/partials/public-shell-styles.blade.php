@@ -94,4 +94,10 @@ html{scroll-padding-top:90px}
 .footer .credits{font-size:.76rem;line-height:1.65}.footer nav{gap:4px}.footer nav a{display:flex;align-items:center;min-height:30px;width:fit-content;max-width:100%}.footer .footer-ppiu{min-height:44px;align-items:center}
 @media(max-width:1020px){.header .menu{min-height:44px}.header .navlinks a{display:flex;align-items:center;min-height:44px;padding:8px 0}.footer nav a{min-height:44px;font-size:.94rem}.footer .credits{font-size:.8rem}.footer .footer-ppiu{font-size:.88rem}}
 @media(max-width:760px){.contact-dock{flex-direction:row;gap:10px;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom,0px))}.footer{padding-bottom:100px}html{scroll-padding-bottom:76px}.hero-ppiu{font-size:.82rem;min-height:44px}.ppiu-panel .ppiu-eyebrow,.ppiu-label{font-size:.82rem}}
+
+/* Shared polish tokens and browser surfaces. */
+:root{--radius-panel:14px;--radius-control:7px;--focus-ring:#B8860B}
+::selection{background:var(--beige);color:var(--ink)}.footer a:hover{text-underline-offset:3px}.footer .footer-ppiu{font-variant-numeric:tabular-nums}.ppiu-panel{border-radius:var(--radius-panel)}.header .nav-cta:hover{background:#E6C666}.header .nav-cta:active{background:#C9A331}
+@media(max-width:760px){.contact-dock{padding:5px 7px;background:var(--cream);border:1px solid var(--beige);border-radius:32px;gap:8px}.dock-button{box-shadow:0 2px 8px #2e2a2426}.footer{padding-bottom:115px}html{scroll-padding-bottom:90px}}
+
 </style>

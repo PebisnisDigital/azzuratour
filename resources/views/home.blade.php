@@ -126,7 +126,13 @@
 .instagram-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.instagram-photo{position:relative;aspect-ratio:1;overflow:hidden;background:var(--beige);border:1px solid var(--line);border-radius:9px}.instagram-photo img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}.instagram-photo:hover img{transform:scale(1.035)}.instagram-photo span{position:absolute;right:9px;bottom:9px;background:var(--cream);border-radius:50%;padding:4px 10px;color:var(--brown);font-weight:700}
 @media(max-width:760px){.media-heading{flex-wrap:wrap}.media-label h3{font-size:1.4rem}.media-empty{padding:18px 15px;gap:12px}.media-empty-symbol{width:43px;height:43px}.instagram-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 @media(prefers-reduced-motion:reduce){.instagram-photo img{transition:none}.instagram-photo:hover img{transform:none}}
-@media(min-width:761px) and (max-width:1350px){.nav{gap:12px}.navlinks{gap:clamp(9px,1vw,17px);font-size:.79rem}.nav-cta{display:none}}</style>@include('partials.public-shell-styles')</head><body>
+@media(min-width:761px) and (max-width:1350px){.nav{gap:12px}.navlinks{gap:clamp(9px,1vw,17px);font-size:.79rem}.nav-cta{display:none}}
+/* Polish: maintain photographic hero, improve text separation. */
+.hero-landscape:after{background:linear-gradient(180deg,#20170fd9 0%,#20170fc4 30%,#20170f8c 49%,#20170f21 73%,#20170f24 100%)}
+.hero-intro p{max-width:62ch;line-height:1.65;font-weight:500}
+.programs .program-meta{font-size:.86rem;line-height:1.6}.programs .program-content{gap:12px}.programs .program-card{box-shadow:none}.programs .package-price strong{font-variant-numeric:tabular-nums}.section-heading p,.halalove-description,.prive-description{max-width:65ch;line-height:1.75}
+@media(max-width:760px){.hero-landscape:after{background:linear-gradient(180deg,#20170fe0,#20170fc2 38%,#20170f80 60%,#20170f20 82%,#20170f35)}.hero-intro p{font-size:1rem}.hero-caption{font-size:.68rem}.actions .btn{min-height:44px}.programs .program-meta{font-size:.9rem}}
+</style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
 $wa='https://wa.me/'.$site['whatsapp'].'?text=';

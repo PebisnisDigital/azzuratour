@@ -32,3 +32,9 @@ Compact desktop navigation and wider bounded header; 44px mobile menu/footer lin
 
 ## Adapt first regression — run 48108687233
 All 35 existing regressions passed. 78/78 page measurements succeeded with zero horizontal document overflow or JavaScript errors. Ten additional desktop width assertions and mobile registration/legal/tap targets passed. Sidebar open, Escape and focus return passed; immediate assertion after resizing to desktop failed before matchMedia change event could be confirmed. Retry waits for the actual responsive state (5-second bound) and checks both resize directions. Duta capture after this change remains pending. No deployment until regression is green.
+
+## Adapt final — run 48110641537
+81/81 measurements, zero horizontal overflow and page errors, 10 desktop widths, all 35 regressions and drawer keyboard checks pass. Actual before/after contact sheets inspected. Adapt approved for staging deployment.
+
+## Polish implementation (pending regression)
+Refine hero contrast, body reading rhythm, package data readability, CTA tap targets, affiliate benefits, admin typography, and Duta financial figures/focus. Preserve all copy, routes, PPIU, contacts and business logic. Use CSS only; no new runtime dependency. Mobile dock receives a cream backing to visually separate controls from content. Verify all existing tests again before merge.
