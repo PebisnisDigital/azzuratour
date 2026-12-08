@@ -57,8 +57,8 @@ class AzzuraFinance {
  }
  public static function updateWithdrawal(Request $r,int $id):void {
   $v=$r->validate(['action'=>'required|in:approved,rejected,paid','transfer_reference'=>'nullable|string|max:150','admin_note'=>'nullable|string|max:500','confirmed'=>'accepted']);
-  DB::transaction(function()use($v,$id,$r){
-   $initial=DB::table('commission_withdrawals')->where('id',$id)->first();abort_unless($initial,404);
+  $initial=DB::table('commission_withdrawals')->where('id',$id)->first();abort_unless($initial,404);
+  DB::transaction(function()use($v,$id,$r,$initial){
    DB::table('affiliate_accounts')->where('id',$initial->affiliate_id)->lockForUpdate()->first();
    $w=DB::table('commission_withdrawals')->where('id',$id)->lockForUpdate()->first();
    $allowed=['pending'=>['approved','rejected'],'approved'=>['paid','rejected']];

@@ -58,8 +58,16 @@ class AzzuraCheckout {
     DB::table('jamaah_affiliate_locks')->upsert([['whatsapp'=>$phone,'affiliate_id'=>$affiliate,'mode'=>$mode,'locked_until'=>$mode==='days'?now()->addDays((int)$s->lock_days):null,'transaction_id'=>$mode==='transaction'?$id:null,'released_at'=>null,'created_at'=>now(),'updated_at'=>now()]],['whatsapp'],['affiliate_id','mode','locked_until','transaction_id','released_at','updated_at']);
     DB::table('affiliate_lock_audit')->insert(['whatsapp'=>$phone,'previous_affiliate_id'=>$lock->affiliate_id??null,'affiliate_id'=>$affiliate,'action'=>'checkout','reason'=>'Atribusi diverifikasi admin saat checkout #'.$id,'created_at'=>now()]);
    }
+   if($paid===$total)self::releaseTransactionLock($id,'Pelunasan terverifikasi');
    return $id;
   },3);
+ }
+ private static function releaseTransactionLock(int $id,string $reason):void {
+  $locks=DB::table('jamaah_affiliate_locks')->where('transaction_id',$id)->where('mode','transaction')->whereNull('released_at')->lockForUpdate()->get();
+  foreach($locks as $l){
+   DB::table('jamaah_affiliate_locks')->where('whatsapp',$l->whatsapp)->update(['released_at'=>now(),'updated_at'=>now()]);
+   DB::table('affiliate_lock_audit')->insert(['whatsapp'=>$l->whatsapp,'previous_affiliate_id'=>$l->affiliate_id,'affiliate_id'=>null,'action'=>'release','reason'=>$reason.' #'.$id,'created_at'=>now()]);
+  }
  }
  private static function entry(int $id,string $kind,int $amount,?string $reference,?string $note):void {
   $ref=trim($reference??'');if($ref==='')AzzuraFinance::fail('reference','Masukkan referensi pembayaran / refund yang telah diverifikasi.');
@@ -71,18 +79,20 @@ class AzzuraCheckout {
   DB::table('jamaah_payment_entries')->insert(['transaction_id'=>$id,'kind'=>$kind,'amount'=>$amount,'reference'=>$ref,'note'=>$note,'created_at'=>now()]);
   $final=$next===(int)$t->total;
   DB::table('jamaah_transactions')->where('id',$id)->update(['paid_amount'=>$next,'status'=>$final?'paid':'pending','paid_at'=>$final?now():null,'updated_at'=>now()]);
+  if($final)self::releaseTransactionLock($id,'Pelunasan terverifikasi');
  }
  public static function update(Request $r,int $id):void {
   $v=$r->validate(['action'=>'required|in:payment,refund,cancel','amount'=>'nullable|integer|min:1|max:2000000000','reference'=>'nullable|string|max:150','note'=>'nullable|string|max:2000','confirmed'=>'accepted']);
-  DB::transaction(function()use($v,$id){
-   $initial=DB::table('jamaah_transactions')->where('id',$id)->first();abort_unless($initial,404);
+  $initial=DB::table('jamaah_transactions')->where('id',$id)->first();abort_unless($initial,404);
+  DB::transaction(function()use($v,$id,$initial){
+   DB::table('affiliate_referral_settings')->where('id',1)->lockForUpdate()->first();
    if($initial->affiliate_id)DB::table('affiliate_accounts')->where('id',$initial->affiliate_id)->lockForUpdate()->first();
    $t=DB::table('jamaah_transactions')->where('id',$id)->lockForUpdate()->first();
    if($t->checkout_key===null||!in_array($t->status,['pending','paid'],true)||($t->status==='paid'&&$v['action']!=='refund'))AzzuraFinance::fail('action','Transaksi historis atau batal tidak dapat diubah. Transaksi lunas hanya menerima refund terverifikasi.');
    if($v['action']==='cancel'){
     if((int)$t->paid_amount!==0)AzzuraFinance::fail('action','Catat refund yang benar-benar dikembalikan terlebih dahulu hingga pembayaran bersih nol.');
     if(trim($v['note']??'')==='')AzzuraFinance::fail('note','Alasan pembatalan wajib diisi.');
-    DB::table('jamaah_transactions')->where('id',$id)->update(['status'=>'cancelled','cancellation_reason'=>$v['note'],'updated_at'=>now()]);return;
+    DB::table('jamaah_transactions')->where('id',$id)->update(['status'=>'cancelled','cancellation_reason'=>$v['note'],'updated_at'=>now()]);self::releaseTransactionLock($id,'Pembatalan terverifikasi');return;
    }
    if(!isset($v['amount']))AzzuraFinance::fail('amount','Masukkan nominal.');
    if($v['action']==='refund'&&trim($v['note']??'')==='')AzzuraFinance::fail('note','Alasan refund wajib diisi.');

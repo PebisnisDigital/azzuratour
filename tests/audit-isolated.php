@@ -25,4 +25,14 @@ check('approval then verified manual payout',function()use(&$a,&$w){AzzuraFinanc
 check('refund after payout blocks new withdrawal and reports deficit',function()use(&$a,&$id){AzzuraCheckout::update(req(['action'=>'refund','amount'=>1000000,'reference'=>'audit-refund','note'=>'Test refund','confirmed'=>1]),$id);$balance=AzzuraFinance::balance($a);return $balance['available']===0&&$balance['deficit']===500000&&$balance['paid']===500000&&rejects(fn()=>AzzuraFinance::requestWithdrawal(req(['amount'=>100000,'request_key'=>(string)Str::uuid(),'confirmed'=>1]),$a));});
 check('reject malformed phone and normalize valid Indonesia number',function(){return rejects(fn()=>AzzuraDutaManual::phone('abc081234567890'))&&AzzuraDutaManual::phone('+62 812-3456-7890')==='6281234567890';});
 check('existing affiliate code immutable',function()use(&$a){return rejects(fn()=>AzzuraDutaManual::save(req(['name'=>'Audit A','whatsapp'=>'081234567891','email'=>'audit-a@example.invalid','code'=>'stolen-code','enabled'=>1,'confirmed'=>1]),$a));});
+check('transaction lock stays released after refund',function()use(&$a,&$b,&$program,$unit){
+ AzzuraReferral::save(req(['cookie_enabled'=>'1','cookie_days'=>30,'attribution'=>'first','lock_enabled'=>'1','lock_mode'=>'transaction','lock_days'=>30]));
+ $phone='6281234567899';
+ $data=['checkout_key'=>(string)Str::uuid(),'name'=>'Audit Lock','whatsapp'=>$phone,'program_id'=>$program,'room'=>'Quad','quantity'=>1,'affiliate_id'=>$b,'initial_payment'=>$unit,'reference'=>'audit-lock-lunas','confirmed'=>1];
+ $tx=AzzuraCheckout::create(req($data));$l=DB::table('jamaah_affiliate_locks')->where('whatsapp',$phone)->first();
+ if(!$l||!$l->released_at||AzzuraReferral::lockActive($l))return false;
+ AzzuraCheckout::update(req(['action'=>'refund','amount'=>1000000,'reference'=>'audit-lock-refund','note'=>'Audit refund','confirmed'=>1]),$tx);
+ $l=DB::table('jamaah_affiliate_locks')->where('whatsapp',$phone)->first();
+ return !AzzuraReferral::lockActive($l)&&DB::table('jamaah_transactions')->where('id',$tx)->value('affiliate_id')==$b;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);

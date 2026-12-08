@@ -12,3 +12,9 @@
 - Configure regular encrypted backups and retention; verify restore. Confirm terms/privacy, legalities, commissions, refund policy and real payment/transfer process with client.
 - Instagram automatic sync requires client-owned supported Meta credentials and permission review; current gallery supports approved manual uploads. YouTube embed needs a public embeddable video ID. No payments sent automatically.
 - Only after acceptance and verified restore: change DNS, set APP_URL to final HTTPS domain, enable AZZURA_INDEX_PUBLIC=true, verify robots.txt, sitemap.xml, canonical and social previews. Roll back DNS if required; avoid split writes.
+
+## Affiliate financial safeguards
+- Referral codes are immutable after creation. Magic links expire after 24 hours, are single-use, and replace the active account session.
+- A transaction-duration lock is explicitly released on settlement or cancellation. A subsequent refund retains the original booking attribution but does not reopen the released lock.
+- Verify concurrent payout and refund regression tests in the isolated audit branch before deploying. Transfer and refund remain manual; no automatic bank integration.
+- Confirm cookie/privacy policy with the client. Test backup restore, supported PHP runtime, and admin access on Hostinger before changing DNS.
