@@ -7,6 +7,7 @@ require_once base_path('app/Support/AzzuraCms.php');
 require_once base_path('app/Support/AzzuraAffiliate.php');
 require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
+require_once base_path('app/Support/AzzuraAdminAnalytics.php');
 Route::view('/', 'home');
 Route::get('/program/{slug}', function (string $slug) {
     $programs = AzzuraCms::published('program');
@@ -35,9 +36,10 @@ Route::post('/admin/login',function(Request $r){
     $r->session()->regenerate();$r->session()->put('azzura_admin',true);return redirect('/admin');
 })->middleware('throttle:5,1');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
-    Route::get('/',function(){
-        $counts=[]; $ready=true;try{foreach(AzzuraCms::kinds() as $key=>$label)$counts[$key]=DB::table('cms_items')->where('kind',$key)->count();$counts['affiliate']=DB::table('affiliate_applications')->count();}catch(\Throwable $e){report($e);$ready=false;}
-        return view('admin.panel',['page'=>'dashboard','counts'=>$counts,'ready'=>$ready]);
+    Route::get('/',function(Request $r){
+        $days=(int)$r->query('days',30);if(!in_array($days,[7,30,90],true))$days=30;
+        try{$analytics=AzzuraAdminAnalytics::data($days);$ready=true;}catch(\Throwable $e){report($e);$analytics=null;$ready=false;}
+        return view('admin.panel',['page'=>'dashboard','analytics'=>$analytics,'ready'=>$ready,'days'=>$days]);
     });
     Route::post('/logout',function(Request $r){$r->session()->invalidate();$r->session()->regenerateToken();return redirect('/admin/login');});
     Route::get('/content/{kind}',function($kind){abort_unless(isset(AzzuraCms::kinds()[$kind]),404);return view('admin.panel',['page'=>'list','kind'=>$kind,'rows'=>DB::table('cms_items')->where('kind',$kind)->orderByDesc('id')->get()]);});
