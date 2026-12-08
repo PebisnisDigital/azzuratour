@@ -62,7 +62,7 @@ class AzzuraCms {
             $file=self::saveImage($r)??($old['file']??null); if(!$file)throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'Unggah foto Instagram yang diizinkan.']);
             return ['alt'=>$v['alt'],'post_url'=>$v['post_url']??null,'file'=>$file];
         }
-        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required|string|max:30000','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
+        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required|string|max:30000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
         unset($v['image']);$v['poster']=self::saveImage($r)??($old['poster']??null);return $v;
     }
 }
