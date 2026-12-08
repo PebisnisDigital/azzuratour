@@ -44,3 +44,9 @@ All 81 responsive captures and 10 additional desktop widths, 35 regression scena
 
 ## CRO quick wins (pending regression)
 Goal: WhatsApp inquiries for travel programs and separate Duta registration. Traffic sources and conversion baseline unknown. Findings: Duta registration CTA occurs after five benefits; add same dedicated WhatsApp CTA above the fold. Program detail primary consultation is below all facilities/terms; repeat referral-aware CTA after price table with factual confirmation note. Preserve existing final CTA, prices, package facts, privacy and referrals. No claims of improved conversion without measured results. No changes to global contact or checkout. Verify target numbers, matching URLs and viewport placement, and rerun existing regression suite.
+
+## CRO final — run 48186826464
+All 35 business regressions, 81 responsive measurements, 10 desktop widths and new CTA route/position assertions pass. Promoted to main. Actual conversion lift remains unmeasured.
+
+## Copy Editing (pending regression)
+Read installed copy-editing skill 2.2.4. Focused clarity, terminology, voice, specific next steps, and evidence pass on public catalog/contact, affiliate registration, Duta and package detail. Preserve prices, claims, legal details, numbers and all executable logic. CMS-controlled copy and existing client taglines unchanged. No invented proof, urgency or guarantees. No expert panel or user research performed; no numerical copy score claimed.
