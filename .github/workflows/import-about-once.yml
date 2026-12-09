@@ -1,0 +1,33 @@
+name: Import approved About photo
+on:
+  push:
+    branches: [assets/about-photo-20261209]
+    paths: ['.github/workflows/import-about-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and optimize
+        run: |
+          set -eu
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/vgccb4ba1pfgm7qckdnp5/WhatsApp-Image-2026-12-09-at-14.25.31.jpeg?rlkey=5srm4bglcvjpw8klmscasac52&dl=1' -o /tmp/about.jpeg
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          with Image.open('/tmp/about.jpeg') as src:
+              im=ImageOps.exif_transpose(src).convert('RGB')
+              assert min(im.size)>=200
+              im.thumbnail((1600,1600),Image.Resampling.LANCZOS)
+              im.save('public/images/azzura-about.webp',quality=86,method=6)
+              print(im.size)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/images/azzura-about.webp
+          git rm .github/workflows/import-about-once.yml
+          git commit -m "Import approved Azzura about photograph"
+          git push origin HEAD:assets/about-photo-20261209
