@@ -1,0 +1,54 @@
+name: Live cinematic header audit
+on:
+  push:
+    branches: [audit/cinematic-header-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const { chromium }=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
+              const p=await b.newPage({viewport});
+              await p.goto('https://azzuratour.up.railway.app/?header-audit='+Date.now(),{waitUntil:'domcontentloaded'});
+              const header=p.locator('.header-over-hero');
+              const data=await header.evaluate(h=>{
+                const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width}};
+                const hero=document.querySelector('.hero-stage');
+                return {header:rect(h),hero:rect(hero),title:rect(document.querySelector('#hero-title')),color:getComputedStyle(h.querySelector('.navlinks a')).color,background:getComputedStyle(h).backgroundImage,overflow:document.documentElement.scrollWidth>innerWidth,links:h.querySelectorAll('.navlinks a').length};
+              });
+              console.log(name,'top',JSON.stringify(data));
+              assert.ok(data.hero.top<data.header.bottom && data.title.top>data.header.bottom);
+              assert.match(data.background,/linear-gradient/);
+              assert.equal(data.overflow,false);
+              assert.equal(data.links,9);
+              if(name==='mobile'){
+                await p.locator('#menu').click();
+                assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'true');
+                assert.ok(await p.locator('#navlinks').isVisible());
+                await p.keyboard.press('Escape');
+                assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'false');
+              }
+              await p.evaluate(()=>window.scrollTo(0,500));
+              await p.waitForFunction(()=>document.querySelector('.header-over-hero').classList.contains('is-scrolled'));
+              await p.waitForTimeout(400);
+              const scrolled=await header.evaluate(h=>({top:h.getBoundingClientRect().top,bg:getComputedStyle(h).backgroundColor,color:getComputedStyle(h.querySelector('.navlinks a')).color}));
+              console.log(name,'scrolled',JSON.stringify(scrolled));
+              assert.ok(Math.abs(scrolled.top)<2);
+              assert.match(scrolled.bg,/rgba\(46, 36, 28, 0.95\)/);
+              await p.goto('https://azzuratour.up.railway.app/program',{waitUntil:'domcontentloaded'});
+              assert.equal(await p.locator('.header-over-hero').count(),0);
+              await p.close();
+            }
+            await b.close();
+            console.log('PASS: overlay, sticky scroll, mobile menu, other pages unchanged');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
