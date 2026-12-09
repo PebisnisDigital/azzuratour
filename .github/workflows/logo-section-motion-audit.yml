@@ -1,0 +1,31 @@
+name: Verify one logo transition per section
+on:
+  push:
+    branches: [audit/logo-section-motion-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [name,viewport,rm,query] of [['mobile',{width:390,height:844},'no-preference',''],['desktop',{width:1440,height:900},'no-preference',''],['preview',{width:390,height:844},'reduce','&logo-motion=on'],['reduced',{width:390,height:844},'reduce','']]){
+           const p=await b.newPage({viewport,reducedMotion:rm,hasTouch:name!=='desktop'});
+           await p.goto('https://azzuratour.up.railway.app/?v=section-motion-'+Date.now()+query,{waitUntil:'domcontentloaded'});
+           const read=()=>p.evaluate(()=>{const h=document.querySelector('.header'),l=h.querySelector('.logo');return {scale:l.getBoundingClientRect().width/l.offsetWidth,compact:h.classList.contains('logo-compact'),intro:h.classList.contains('logo-intro'),height:h.getBoundingClientRect().height,animation:getComputedStyle(l).animationName}});
+           await p.waitForTimeout(1150);const initial=await read();const reduced=name==='reduced';assert.equal(initial.intro,false);assert.ok(Math.abs(initial.scale-(reduced?1:.64))<.02);
+           await p.waitForTimeout(950);assert.ok(Math.abs((await read()).scale-initial.scale)<.01);
+           async function enter(id){await p.evaluate(id=>{const r=document.querySelector(id).getBoundingClientRect();window.scrollTo({top:scrollY+r.top-100,behavior:'instant'});},id);}
+           const results=[];
+           for(const [id,target] of [['#program',1],['#halalove',.64],['#umroh-prive',1],['#halalove',.64]]){
+            await enter(id);await p.waitForTimeout(330);const mid=await read();await p.waitForTimeout(650);const end=await read();assert.ok(Math.abs(end.scale-(reduced?1:target))<.02,JSON.stringify({id,target,end}));assert.equal(end.height,initial.height);if(!reduced)assert.ok(mid.scale>.66&&mid.scale<.98,'mid transition '+JSON.stringify(mid));
+            await p.evaluate(()=>window.scrollBy({top:35,behavior:'instant'}));await p.waitForTimeout(950);assert.ok(Math.abs((await read()).scale-end.scale)<.01,'same section must not pulse');results.push({id,mid:mid.scale,end:end.scale});
+           }
+           console.log(name,'PASS',JSON.stringify({initial,results}));await p.close();}
+           await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
