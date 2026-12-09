@@ -68,7 +68,7 @@ class AzzuraCms {
 }
 class AzzuraAdminGate {
     public function handle(Request $r, \Closure $next) {
-        if(!$r->session()->get('azzura_admin')) return redirect('/admin/login');
+        if(!AzzuraAdminAccounts::active($r)) return redirect('/admin/login');
         return $next($r)->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');
     }
 }

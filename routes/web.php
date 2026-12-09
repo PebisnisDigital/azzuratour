@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 require_once base_path('app/Support/AzzuraCms.php');
+require_once base_path('app/Support/AzzuraAdminAccounts.php');
 require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
@@ -62,14 +63,16 @@ Route::get('/artikel/{slug}',function($slug){
     $related=DB::table('cms_items')->where('kind','article')->where('published',true)->where('id','!=',$row->id)->orderByDesc('created_at')->limit(3)->get();
     return view('articles',['articles'=>[],'article'=>$article,'row'=>$row,'related'=>$related]);
 })->where('slug','[a-z0-9-]+')->name('articles.show');
-Route::get('/admin/login',function(Request $r){if($r->session()->get('azzura_admin'))return redirect('/admin');return response()->view('admin.login',['configured'=>strlen((string)env('AZZURA_ADMIN_PASSWORD'))>=12 && (bool)env('AZZURA_ADMIN_EMAIL')])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
+Route::get('/admin/login',function(Request $r){if(AzzuraAdminAccounts::active($r))return redirect('/admin');return response()->view('admin.login',['configured'=>AzzuraAdminAccounts::configured()])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',function(Request $r){
     $v=$r->validate(['email'=>'required|email|max:150','password'=>'required|string|max:200']);
-    $email=(string)env('AZZURA_ADMIN_EMAIL');$password=(string)env('AZZURA_ADMIN_PASSWORD');
-    if(!$email||strlen($password)<12||!hash_equals(strtolower($email),strtolower($v['email']))||!hash_equals($password,$v['password']))return back()->withErrors(['email'=>'Kredensial tidak valid atau admin belum dikonfigurasi.'])->withInput(['email'=>$v['email']]);
-    $r->session()->invalidate();$r->session()->regenerateToken();$r->session()->put('azzura_admin',true);return redirect('/admin');
+    $auth=AzzuraAdminAccounts::authenticate($v['email'],$v['password']);
+    if(!$auth)return back()->withErrors(['email'=>'Kredensial tidak valid atau admin belum dikonfigurasi.'])->withInput(['email'=>$v['email']]);
+    $r->session()->invalidate();$r->session()->regenerateToken();$r->session()->put($auth);return redirect('/admin');
 })->middleware('throttle:5,1');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
+    Route::get('/password',fn()=>view('admin.password'));
+    Route::post('/password',function(Request $r){AzzuraAdminAccounts::changePassword($r);return redirect('/admin/password')->with('success','Password berhasil diubah.');})->middleware('throttle:5,1,admin-password');
     Route::get('/analytics',fn()=>view('admin.panel',['page'=>'analytics','analyticsSettings'=>AzzuraWebAnalytics::settings()]));
     Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1,analytics-dashboard');
     Route::post('/analytics/settings',function(Request $r){AzzuraWebAnalytics::save($r);return redirect('/admin/analytics#tracking-settings')->with('success','Pengaturan analytics tersimpan.');});
