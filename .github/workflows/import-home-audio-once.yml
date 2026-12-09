@@ -14,6 +14,7 @@ jobs:
       - run: |
           set -eu
           curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/p48ardy4ldwtvnpukvjlk/Abdulaziz-Alrashed-ALLAHU-YA-LAMU-AbdulazizRashedVEVO.mp3?rlkey=sss0h037kyl70hm4gh97v0kp7&dl=1' -o /tmp/azzura-source.mp3
+          if ! command -v ffprobe >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name:format=duration,size -of json /tmp/azzura-source.mp3
           ffmpeg -v error -y -i /tmp/azzura-source.mp3 -map 0:a:0 -map_metadata -1 -c:a copy public/audio/allahu-yalamu.mp3
           wc -c public/audio/allahu-yalamu.mp3
