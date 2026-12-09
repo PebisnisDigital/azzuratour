@@ -15,6 +15,7 @@ require_once base_path('app/Support/AzzuraAffiliatePrograms.php');
 require_once base_path('app/Support/AzzuraReferral.php');
 require_once base_path('app/Support/AzzuraCheckout.php');
 require_once base_path('app/Support/AzzuraWebAnalytics.php');
+require_once base_path('app/Support/AzzuraPortalAccounts.php');
 require base_path('routes/demo.php');
 Route::post('/analytics/consent',[AzzuraWebAnalytics::class,'consent'])->middleware('throttle:30,1,analytics-consent');
 Route::post('/analytics/event',[AzzuraWebAnalytics::class,'collect'])->middleware('throttle:120,1,analytics-events');
@@ -62,13 +63,10 @@ Route::get('/artikel/{slug}',function($slug){
     $related=DB::table('cms_items')->where('kind','article')->where('published',true)->where('id','!=',$row->id)->orderByDesc('created_at')->limit(3)->get();
     return view('articles',['articles'=>[],'article'=>$article,'row'=>$row,'related'=>$related]);
 })->where('slug','[a-z0-9-]+')->name('articles.show');
-Route::get('/admin/login',function(Request $r){if($r->session()->get('azzura_admin'))return redirect('/admin');return response()->view('admin.login',['configured'=>strlen((string)env('AZZURA_ADMIN_PASSWORD'))>=12 && (bool)env('AZZURA_ADMIN_EMAIL')])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
-Route::post('/admin/login',function(Request $r){
-    $v=$r->validate(['email'=>'required|email|max:150','password'=>'required|string|max:200']);
-    $email=(string)env('AZZURA_ADMIN_EMAIL');$password=(string)env('AZZURA_ADMIN_PASSWORD');
-    if(!$email||strlen($password)<12||!hash_equals(strtolower($email),strtolower($v['email']))||!hash_equals($password,$v['password']))return back()->withErrors(['email'=>'Kredensial tidak valid atau admin belum dikonfigurasi.'])->withInput(['email'=>$v['email']]);
-    $r->session()->invalidate();$r->session()->regenerateToken();$r->session()->put('azzura_admin',true);return redirect('/admin');
-})->middleware('throttle:5,1');
+Route::get('/akses/aktivasi/{role}',fn(string $role)=>response()->view('portal.activate',['role'=>$role])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','no-referrer'))->where('role','admin|duta');
+Route::post('/akses/aktivasi/{role}',[AzzuraPortalAccounts::class,'activate'])->where('role','admin|duta')->middleware('throttle:10,1,portal-activation');
+Route::get('/admin/login',function(Request $r){if(AzzuraPortalAccounts::validSession($r))return redirect('/admin');return response()->view('admin.login',['configured'=>AzzuraPortalAccounts::configured()])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
+Route::post('/admin/login',[AzzuraPortalAccounts::class,'login'])->middleware('throttle:5,1,admin-login');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/analytics',fn()=>view('admin.panel',['page'=>'analytics','analyticsSettings'=>AzzuraWebAnalytics::settings()]));
     Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1,analytics-dashboard');

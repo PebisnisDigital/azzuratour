@@ -31,7 +31,7 @@ class AzzuraCms {
             $p=json_decode($json,true);
             if(($p['poster']??null)===$file || ($p['file']??null)===$file){$public=true;break;}
         }
-        abort_unless($public||$request->session()->get('azzura_admin'),404);
+        abort_unless($public||AzzuraPortalAccounts::validSession($request),404);
         return response(base64_decode($media->data),200,['Content-Type'=>$media->mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>$public?'public,max-age=300':'private,no-store']);
     }
     public static function saveImage(Request $r): ?string {
@@ -68,7 +68,7 @@ class AzzuraCms {
 }
 class AzzuraAdminGate {
     public function handle(Request $r, \Closure $next) {
-        if(!$r->session()->get('azzura_admin')) return redirect('/admin/login');
+        if(!AzzuraPortalAccounts::validSession($r)) return redirect('/admin/login');
         return $next($r)->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');
     }
 }
