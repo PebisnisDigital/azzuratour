@@ -35,15 +35,15 @@ class AzzuraWebAnalytics {
   $path=$v['return_path']??'/privasi-cookie';
   if(!preg_match('~^/(?:program(?:/[a-z0-9-]+)?|artikel(?:/[a-z0-9-]+)?|tentang-kami|kontak|daftar-affiliate|privasi-cookie)?$~D',$path))$path='/privasi-cookie';
   if($choice==='allow')$r->session()->flash('analytics_landing_source',$v['source']??'langsung');
-  $response=redirect()->to($path)->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,$r->isSecure(),true,false,'lax');
+  $response=redirect()->to($path)->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,($r->isSecure()||(bool)config('session.secure')),true,false,'lax');
   if($choice==='deny'){
    $id=self::visitor($r);
    if($id)DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>'privasi','source'=>'langsung','seen_at'=>now('UTC'),'revoked_at'=>now('UTC')]],['visitor'],['revoked_at']);
-   return $response->cookie(self::VISITOR,'',-2628000,'/',null,$r->isSecure(),true,false,'lax');
+   return $response->cookie(self::VISITOR,'',-2628000,'/',null,($r->isSecure()||(bool)config('session.secure')),true,false,'lax');
   }
   $token=$r->cookie(self::VISITOR);
   if(!is_string($token)||!Str::isUuid($token)||DB::table('web_analytics_visitors')->where('visitor',hash_hmac('sha256',$token,(string)config('app.key')))->whereNotNull('revoked_at')->exists())$token=(string)Str::uuid();
-  return $response->cookie(self::VISITOR,$token,365*1440,'/',null,$r->isSecure(),true,false,'lax');
+  return $response->cookie(self::VISITOR,$token,365*1440,'/',null,($r->isSecure()||(bool)config('session.secure')),true,false,'lax');
  }
  private static function visitor(Request $r):?string{
   $token=$r->cookie(self::VISITOR);

@@ -15,8 +15,8 @@ require_once base_path('app/Support/AzzuraReferral.php');
 require_once base_path('app/Support/AzzuraCheckout.php');
 require_once base_path('app/Support/AzzuraWebAnalytics.php');
 require base_path('routes/demo.php');
-Route::post('/analytics/consent',[AzzuraWebAnalytics::class,'consent'])->middleware('throttle:12,1');
-Route::post('/analytics/event',[AzzuraWebAnalytics::class,'collect'])->middleware('throttle:120,1');
+Route::post('/analytics/consent',[AzzuraWebAnalytics::class,'consent'])->middleware('throttle:30,1,analytics-consent');
+Route::post('/analytics/event',[AzzuraWebAnalytics::class,'collect'])->middleware('throttle:120,1,analytics-events');
 Route::redirect('/admin/masuk','/admin/login');
 Route::view('/', 'home');
 Route::get('/program',function(Request $r){
@@ -70,7 +70,7 @@ Route::post('/admin/login',function(Request $r){
 })->middleware('throttle:5,1');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/analytics',fn()=>view('admin.panel',['page'=>'analytics','analyticsSettings'=>AzzuraWebAnalytics::settings()]));
-    Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1');
+    Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1,analytics-dashboard');
     Route::post('/analytics/settings',function(Request $r){AzzuraWebAnalytics::save($r);return redirect('/admin/analytics#tracking-settings')->with('success','Pengaturan analytics tersimpan.');});
     Route::get('/',function(){
         $base=DB::table('cms_items')->where('kind','article');
