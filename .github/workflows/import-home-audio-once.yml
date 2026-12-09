@@ -1,0 +1,28 @@
+name: Import provided homepage audio
+on:
+  push:
+    branches: [assets/home-backsound-20261209]
+    paths: ['.github/workflows/import-home-audio-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and optimize supplied MP3
+        run: |
+          set -eu
+          curl -fsSL --retry 2 --max-time 90 'https://www.dropbox.com/scl/fi/p48ardy4ldwtvnpukvjlk/Abdulaziz-Alrashed-ALLAHU-YA-LAMU-AbdulazizRashedVEVO.mp3?rlkey=sss0h037kyl70hm4gh97v0kp7&dl=1' -o /tmp/azzura-source.mp3
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,codec_type:format=duration,size -of json /tmp/azzura-source.mp3
+          mkdir -p public/audio
+          ffmpeg -hide_banner -loglevel error -y -i /tmp/azzura-source.mp3 -map 0:a:0 -map_metadata -1 -vn -c:a libmp3lame -b:a 96k -ar 44100 public/audio/allahu-yalamu.mp3
+          ffprobe -v error -show_entries format=duration,size -of json public/audio/allahu-yalamu.mp3
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/audio/allahu-yalamu.mp3
+          git rm .github/workflows/import-home-audio-once.yml
+          git commit -m "Add supplied homepage audio, optimized for mobile"
+          git push origin HEAD:assets/home-backsound-20261209
