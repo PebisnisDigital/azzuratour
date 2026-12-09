@@ -1,0 +1,32 @@
+name: Verify real scroll-driven logo pulse
+on:
+  push:
+    branches: [audit/logo-motion-pulse-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [name,viewport,reducedMotion,path] of [['desktop',{width:1440,height:900},'no-preference','/'],['mobile',{width:390,height:844},'no-preference','/'],['reduced-motion',{width:360,height:640},'reduce','/program']]){
+          const p=await b.newPage({viewport,reducedMotion,hasTouch:name!=='desktop',isMobile:name!=='desktop'});
+          await p.goto('https://azzuratour.up.railway.app'+path+'?pulse='+Date.now(),{waitUntil:'domcontentloaded'});
+          await p.locator('.header .logo').evaluate(async l=>{await l.decode()});
+          const base=await p.locator('.header .logo').evaluate(l=>l.getBoundingClientRect().width);
+          const hdr=await p.locator('.header').evaluate(h=>h.getBoundingClientRect().height);
+          const data=await p.evaluate(async()=>{const l=document.querySelector('.header .logo'),h=document.querySelector('.header'),samples=[];for(let i=0;i<31;i++){window.scrollTo({top:40+i*20,behavior:'instant'});await new Promise(r=>setTimeout(r,80));samples.push({w:l.getBoundingClientRect().width,h:h.getBoundingClientRect().height,active:h.classList.contains('logo-in-motion')});}return samples;});
+          const scales=data.map(x=>x.w/base);const min=Math.min(...scales),max=Math.max(...scales);
+          assert.ok(data.every(x=>Math.abs(x.h-hdr)<.1));
+          if(reducedMotion==='reduce'){assert.ok(min>.99&&max<1.01);}
+          else {assert.ok(min<.75&&max>.97);let valleys=0;for(let i=1;i<scales.length-1;i++)if(scales[i]<.76&&scales[i]<scales[i-1]&&scales[i]<scales[i+1])valleys++;assert.ok(valleys>=2,'expected repeated pulse');assert.ok(scales.slice(1).every((s,i)=>Math.abs(s-scales[i])<.13),'smooth frames');}
+          await p.waitForTimeout(1600);const rest=await p.locator('.header .logo').evaluate(l=>l.getBoundingClientRect().width);assert.ok(Math.abs(rest/base-1)<.01);assert.equal(await p.locator('.header').evaluate(h=>h.classList.contains('logo-in-motion')),false);
+          if(name==='mobile'){await p.locator('#menu').click();assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'true');await p.locator('#menu').click();}
+          console.log(name,'PASS',JSON.stringify({min,max,rest:rest/base,samples:scales.map(s=>+s.toFixed(2))}));await p.close();}
+          await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
