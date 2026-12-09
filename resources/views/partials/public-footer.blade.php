@@ -11,6 +11,35 @@ $shellHello=AzzuraReferral::wa('Assalamu’alaikum, saya ingin berkonsultasi men
 </aside>
 <script>
 (function(){var m=document.getElementById('menu'),n=document.getElementById('navlinks');if(!m||!n)return;function setOpen(open){n.classList.toggle('open',open);m.setAttribute('aria-expanded',String(open));}m.addEventListener('click',function(){setOpen(!n.classList.contains('open'));});n.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){setOpen(false);});});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&n.classList.contains('open')){setOpen(false);m.focus();}});document.addEventListener('click',function(e){if(!e.target.closest('.header'))setOpen(false);});var logo=document.querySelector('.header .logo'),fallback=document.querySelector('.header .brand-fallback');if(logo&&fallback){function unavailable(){logo.classList.add('image-unavailable');fallback.hidden=false;}logo.addEventListener('error',unavailable);if(logo.complete&&logo.naturalWidth===0)unavailable();}})();
-(function(){var h=document.querySelector('.header');if(!h)return;function sync(){h.classList.toggle('is-scrolled',(window.scrollY||window.pageYOffset||0)>28);}window.addEventListener('scroll',sync,{passive:true});window.addEventListener('pageshow',sync);sync();})();
+(function(){
+ var h=document.querySelector('.header');if(!h)return;
+ var logo=h.querySelector('.logo'),motion=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null;
+ var frame=0,start=null,lastScroll=0,lastY=window.scrollY||window.pageYOffset||0,period=1200;
+ function position(){return window.scrollY||window.pageYOffset||0;}
+ function sync(){h.classList.toggle('is-scrolled',position()>28);}
+ function stop(){if(frame)cancelAnimationFrame(frame);frame=0;start=null;h.classList.remove('logo-in-motion');if(logo)logo.style.transform='';}
+ function tick(now){
+  if(document.hidden||(motion&&motion.matches)){stop();return;}
+  if(start===null)start=now;
+  var elapsed=Math.max(0,now-start);
+  // Always finish the current breath at full size, even after scrolling stops.
+  var finish=Math.max(period,Math.ceil((lastScroll-start+220)/period)*period);
+  if(elapsed>=finish&&now-lastScroll>=220){stop();return;}
+  var phase=(elapsed%period)/period;
+  var scale=1-.30*(1-Math.cos(phase*2*Math.PI))/2;
+  logo.style.transform='scale('+scale.toFixed(4)+')';
+  frame=requestAnimationFrame(tick);
+ }
+ function onScroll(){
+  sync();var y=position();if(y===lastY)return;lastY=y;
+  if(!logo||!window.requestAnimationFrame||!window.performance||!performance.now||document.hidden||(motion&&motion.matches))return;
+  lastScroll=performance.now();if(!frame){start=null;h.classList.add('logo-in-motion');frame=requestAnimationFrame(tick);}
+ }
+ window.addEventListener('scroll',onScroll,{passive:true});
+ window.addEventListener('pageshow',function(){stop();lastY=position();sync();});
+ document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else{lastY=position();sync();}});
+ if(motion){if(motion.addEventListener)motion.addEventListener('change',stop);else if(motion.addListener)motion.addListener(stop);}
+ sync();
+})();
 </script>
 @include('partials.web-analytics')
