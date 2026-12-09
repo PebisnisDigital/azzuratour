@@ -53,4 +53,4 @@ jobs:
           pid=$!
           trap 'kill "$pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
-          php tests/seed-audit-invites.php && node tests/audit-portal-accounts.cjs && node tests/audit-admin-roles.cjs || { tail -n 100 /tmp/analytics-server.log; exit 1; }
+          php tests/seed-audit-invites.php && node tests/audit-portal-accounts.cjs && php artisan cache:clear && node tests/audit-admin-roles.cjs || { tail -n 100 /tmp/analytics-server.log; exit 1; }
