@@ -4,7 +4,7 @@
 .azzura-consent{position:fixed;bottom:90px;left:16px;width:min(420px,calc(100% - 32px));z-index:40;padding:16px;border:1px solid #d4af3770;border-radius:12px;background:#fffdf8;color:#2e2a24;box-shadow:0 8px 30px #0003;font:14px/1.5 system-ui}.azzura-consent p{margin:6px 0 12px}.azzura-consent form{display:flex;gap:8px;flex-wrap:wrap}.azzura-consent button{padding:9px 14px;border:1px solid #b8860b;border-radius:6px;background:#d4af37;color:#2e2a24;font:600 13px system-ui;cursor:pointer}.azzura-consent button[value=deny]{background:#fffdf8}.azzura-consent a{text-decoration:underline;color:#6f4e37}@media(max-width:760px){.azzura-consent{bottom:100px}}
 </style>
 @if($analytics['enabled'] && !$analytics['choice'] && request()->header('Sec-GPC')!=='1')
-<aside class="azzura-consent" aria-label="Pilihan analytics"><strong>Privasi pengunjung</strong><p>Izinkan pengukuran kunjungan dan interaksi website? Analytics bersifat opsional. Jika diaktifkan oleh Azzura, Google Analytics atau Tag Manager juga dapat digunakan. <a href="/privasi-cookie">Pelajari pilihan Anda</a>.</p><form method="POST" action="/analytics/consent">@csrf<button name="choice" value="deny">Tolak</button><button name="choice" value="allow">Izinkan analytics</button></form></aside>
+<aside class="azzura-consent" aria-label="Pilihan analytics"><strong>Privasi pengunjung</strong><p>Izinkan pengukuran kunjungan dan interaksi website? Analytics bersifat opsional. Jika diaktifkan oleh Azzura, Google Analytics atau Tag Manager juga dapat digunakan. <a href="/privasi-cookie">Pelajari pilihan Anda</a>.</p><form method="POST" action="/analytics/consent">@csrf<input type="hidden" name="return_path" value="/{{ request()->path() === '/' ? '' : request()->path() }}"><input type="hidden" name="source" value="{{ $analytics['landingSource'] }}"><button name="choice" value="deny">Tolak</button><button name="choice" value="allow">Izinkan analytics</button></form></aside>
 @endif
 @if($analytics['enabled'] && $analytics['allowed'])
 <script>
@@ -16,9 +16,10 @@
  var section=page, source='langsung', params=new URLSearchParams(location.search), u=(params.get('utm_source')||'').toLowerCase(), host='';
  try{host=new URL(document.referrer).hostname.toLowerCase()}catch(e){}
  var names={google:'google',instagram:'instagram',ig:'instagram',facebook:'facebook',fb:'facebook',whatsapp:'whatsapp',wa:'whatsapp',tiktok:'tiktok',youtube:'youtube'};
- if(cfg.affiliate)source='affiliate';else if(names[u])source=names[u];else if(u)source='lainnya';else if(host&&host!==location.hostname){source=Object.keys(names).find(function(n){return n.length>2&&host.indexOf(n+'.')>=0;})||'lainnya';}
+ if(cfg.affiliate)source='affiliate';else if(Object.prototype.hasOwnProperty.call(names,u))source=names[u];else if(u)source='lainnya';else if(host&&host!==location.hostname){source=Object.keys(names).find(function(n){return n.length>2&&host.indexOf(n+'.')>=0;})||'lainnya';}
+ if(source==='langsung'&&cfg.landingSource)source=cfg.landingSource;
  try{if(source==='langsung'&&sessionStorage.getItem('azzura_analytics_source'))source=sessionStorage.getItem('azzura_analytics_source');else sessionStorage.setItem('azzura_analytics_source',source);}catch(e){}
- function uuid(){if(crypto.randomUUID)return crypto.randomUUID();return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return (+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16);});}
+ function uuid(){if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return (+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16);});}
  function event(name,p){
   if(!p)p=section;
   fetch('/analytics/event',{method:'POST',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json','X-CSRF-TOKEN':cfg.csrf,'Accept':'application/json'},body:JSON.stringify({event:name,page:p,source:source,key:uuid()})}).catch(function(){});
@@ -37,7 +38,7 @@
  document.addEventListener('click',function(e){var el=e.target.closest('a,button');if(!el)return;
   if(el.matches('[data-hala-photo],.hala-open-all'))event('gallery_open','halalove');
   else if(el.matches('.youtube-play'))event('video_play','galeri');
-  else if(el.tagName==='A'){var href=el.getAttribute('href')||'';if(/^(https?:\/\/(wa\.me|api\.whatsapp\.com)\/|whatsapp:)/i.test(href)){event('whatsapp_click',page==='duta'?'duta':section);if(page==='duta')event('duta_click','duta');}else if(href.indexOf('/konsultasi')===0)event('consultation_click',section);}
+  else if(el.tagName==='A'){var href=el.getAttribute('href')||'';if(/^(https?:\/\/(wa\.me|api\.whatsapp\.com)\/|whatsapp:)/i.test(href)){event('whatsapp_click',page==='duta'?'duta':section);if(page==='duta')event('duta_click','duta');}else if(href.indexOf('/konsultasi')===0){event('consultation_click',section);event('whatsapp_click',section);}}
  });
  setInterval(function(){if(!document.hidden)event('heartbeat',section);},30000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)event('heartbeat',section);});

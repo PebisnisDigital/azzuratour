@@ -1,0 +1,28 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+ const base='http://127.0.0.1:8080',admin=await b.newPage(),guest=await b.newPage(),denied=await b.newPage();
+ const errors=[];[admin,guest,denied].forEach(p=>p.on('pageerror',e=>errors.push(e.message)));
+ await admin.goto(base+'/admin/login');await admin.locator('input[name=email]').fill('audit@example.invalid');await admin.locator('input[name=password]').fill('audit-only-not-production');await admin.locator('button[type=submit],button').first().click();await admin.waitForURL('**/admin');
+ await admin.goto(base+'/admin/analytics');
+ const stats=async()=>admin.evaluate(async()=>{const r=await fetch('/admin/analytics/live?days=7',{headers:{Accept:'application/json'}});if(!r.ok)throw Error('stats '+r.status);return r.json()});
+ let d=await stats();assert.equal(d.active,0);assert.equal(d.today_views,0);assert.equal(d.jamaah,0);
+ await guest.goto(base+'/?utm_source=instagram');assert.ok(await guest.locator('.azzura-consent').isVisible());assert.equal((await stats()).today_views,0);
+ const unauth=await guest.request.get(base+'/admin/analytics/live',{maxRedirects:0});assert.ok([302,303,401,403].includes(unauth.status()));
+ await denied.goto(base+'/');await denied.locator('.azzura-consent button[value=deny]').click();await denied.waitForURL(base+'/');assert.equal(await denied.locator('.azzura-consent').count(),0);assert.equal((await stats()).today_views,0);
+ await guest.locator('.azzura-consent button[value=allow]').click();await guest.waitForURL(base+'/');await guest.waitForTimeout(800);
+ d=await stats();console.log('consented',JSON.stringify({active:d.active,views:d.today_views,sources:d.sources}));assert.equal(d.active,1);assert.equal(d.today_views,1);assert.equal(d.today_visitors,1);assert.equal(d.sources[0].source,'instagram');
+ await guest.locator('[data-hala-photo="0"]').click();await guest.waitForTimeout(500);assert.equal((await stats()).gallery,1);await guest.locator('.hala-close').click();
+ await guest.goto(base+'/daftar-affiliate');await guest.waitForTimeout(400);
+ await guest.locator('.affiliate-hero-wa').evaluate(el=>{el.addEventListener('click',e=>e.preventDefault(),{once:true});el.click()});await guest.waitForTimeout(400);
+ d=await stats();assert.equal(d.whatsapp,1);assert.equal(d.duta_clicks,1);assert.equal(d.today_visitors,1);assert.equal(d.applications,0);
+ await admin.reload();await admin.waitForFunction(()=>document.querySelector('#tr-active').textContent!=='—');assert.equal(await admin.locator('[data-traffic=gallery]').textContent(),'1');
+ await admin.locator('select[name=provider]').selectOption('ga4');await admin.locator('input[name=tag_id]').fill('G-AUDIT12345');await admin.locator('#tracking-settings button').click();await admin.waitForURL('**/admin/analytics#tracking-settings');
+ let requests=0;await guest.route('https://www.googletagmanager.com/**',r=>{requests++;return r.fulfill({body:'',contentType:'application/javascript'})});await guest.goto(base+'/');await guest.waitForTimeout(500);assert.equal(requests,1);
+ let deniedRequests=0;await denied.route('https://www.googletagmanager.com/**',r=>{deniedRequests++;return r.fulfill({body:''})});await denied.reload();await denied.waitForTimeout(500);assert.equal(deniedRequests,0);
+ await guest.goto(base+'/privasi-cookie');await guest.locator('form[action="/analytics/consent"] button[value=deny]').click();await guest.waitForTimeout(500);assert.equal((await stats()).active,0);
+ assert.equal(errors.length,0,errors.join(';'));
+ console.log('PASS consent, denial, protected data, real database counts, source, gallery, WhatsApp, dashboard, GA configuration, withdrawal');
+ await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});

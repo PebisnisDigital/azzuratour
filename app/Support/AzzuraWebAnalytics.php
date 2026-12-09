@@ -16,14 +16,26 @@ class AzzuraWebAnalytics {
  }
  public static function excluded(Request $r):bool{return (bool)$r->session()->get('azzura_admin')||(bool)$r->session()->get('azzura_review_role');}
  public static function allowed(Request $r):bool{return !self::excluded($r)&&$r->cookie(self::PREF)==='allow'&&$r->header('Sec-GPC')!=='1';}
+ private static function landingSource(Request $r):string{
+  if($r->cookie(AzzuraReferral::COOKIE)!==null)return 'affiliate';
+  $map=['google'=>'google','instagram'=>'instagram','ig'=>'instagram','facebook'=>'facebook','fb'=>'facebook','whatsapp'=>'whatsapp','wa'=>'whatsapp','tiktok'=>'tiktok','youtube'=>'youtube'];
+  $u=$r->query('utm_source');if(is_string($u)&&$u!=='')return $map[strtolower($u)]??'lainnya';
+  $host=strtolower((string)parse_url((string)$r->headers->get('referer'),PHP_URL_HOST));
+  if($host===''||$host===$r->getHost())return 'langsung';
+  foreach(['google','instagram','facebook','whatsapp','tiktok','youtube'] as $name){if(preg_match('~(^|\\.)'.$name.'\\.~',$host))return $name;}
+  return 'lainnya';
+ }
  public static function config(Request $r):array{
   $s=self::settings();
-  return ['enabled'=>(bool)$s->enabled,'provider'=>$s->provider,'tagId'=>$s->tag_id,'choice'=>$r->cookie(self::PREF),'allowed'=>self::allowed($r),'csrf'=>csrf_token(),'affiliate'=>!self::excluded($r)&&$r->cookie(AzzuraReferral::COOKIE)!==null];
+  return ['enabled'=>(bool)$s->enabled,'provider'=>$s->provider,'tagId'=>$s->tag_id,'choice'=>$r->cookie(self::PREF),'allowed'=>self::allowed($r),'csrf'=>csrf_token(),'landingSource'=>$r->session()->get('analytics_landing_source',self::landingSource($r)),'affiliate'=>!self::excluded($r)&&$r->cookie(AzzuraReferral::COOKIE)!==null];
  }
  public static function consent(Request $r){
-  $v=$r->validate(['choice'=>'required|in:allow,deny']);
+  $v=$r->validate(['choice'=>'required|in:allow,deny','return_path'=>'nullable|string|max:220','source'=>'nullable|in:'.implode(',',self::SOURCES)]);
   $choice=$r->header('Sec-GPC')==='1'?'deny':$v['choice'];
-  $response=redirect()->to('/privasi-cookie')->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,$r->isSecure(),true,false,'lax');
+  $path=$v['return_path']??'/privasi-cookie';
+  if(!preg_match('~^/(?:program(?:/[a-z0-9-]+)?|artikel(?:/[a-z0-9-]+)?|tentang-kami|kontak|daftar-affiliate|privasi-cookie)?$~D',$path))$path='/privasi-cookie';
+  if($choice==='allow')$r->session()->flash('analytics_landing_source',$v['source']??'langsung');
+  $response=redirect()->to($path)->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,$r->isSecure(),true,false,'lax');
   if($choice==='deny'){
    $id=self::visitor($r);
    if($id)DB::table('web_analytics_visitors')->where('visitor',$id)->delete();
@@ -44,7 +56,7 @@ class AzzuraWebAnalytics {
   $now=now('UTC');$source=$v['source'];
   DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>$v['page'],'source'=>$source,'seen_at'=>$now]],['visitor'],['page','source','seen_at']);
   if($v['event']!=='heartbeat')DB::table('web_analytics_events')->insertOrIgnore(['visitor'=>$id,'event_key'=>$v['key'],'event'=>$v['event'],'page'=>$v['page'],'source'=>$source,'created_at'=>$now]);
-  self::prune();
+  try{self::prune();}catch(\Throwable $e){report($e);}
   return response()->noContent();
  }
  private static function prune():void{
@@ -61,6 +73,7 @@ class AzzuraWebAnalytics {
  }
  public static function data(int $days=7):array{
   $days=in_array($days,[1,7,30,90],true)?$days:7;
+  try{self::prune();}catch(\Throwable $e){report($e);}
   $now=now('UTC');$today=$now->copy()->setTimezone('Asia/Jakarta')->startOfDay()->utc();$from=$today->copy()->subDays($days-1);
   $active=DB::table('web_analytics_visitors')->where('seen_at','>=',$now->copy()->subSeconds(75));
   $todayEvents=DB::table('web_analytics_events')->where('created_at','>=',$today);
