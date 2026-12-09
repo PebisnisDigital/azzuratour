@@ -24,7 +24,7 @@ check('withdrawal reservation, idempotency and amount bound',function()use(&$a,&
 check('approval then verified manual payout',function()use(&$a,&$w){AzzuraFinance::updateWithdrawal(req(['action'=>'approved','confirmed'=>1]),$w);AzzuraFinance::updateWithdrawal(req(['action'=>'paid','transfer_reference'=>'audit-transfer','confirmed'=>1]),$w);return AzzuraFinance::balance($a)['paid']===500000&&AzzuraFinance::balance($a)['reserved']===0&&DB::table('commission_withdrawal_events')->where('withdrawal_id',$w)->count()===3;});
 check('refund after payout blocks new withdrawal and reports deficit',function()use(&$a,&$id){AzzuraCheckout::update(req(['action'=>'refund','amount'=>1000000,'reference'=>'audit-refund','note'=>'Test refund','confirmed'=>1]),$id);$balance=AzzuraFinance::balance($a);return $balance['available']===0&&$balance['deficit']===500000&&$balance['paid']===500000&&rejects(fn()=>AzzuraFinance::requestWithdrawal(req(['amount'=>100000,'request_key'=>(string)Str::uuid(),'confirmed'=>1]),$a));});
 check('reject malformed phone and normalize valid Indonesia number',function(){return rejects(fn()=>AzzuraDutaManual::phone('abc081234567890'))&&AzzuraDutaManual::phone('+62 812-3456-7890')==='6281234567890';});
-check('existing affiliate code immutable',function()use(&$a){return rejects(fn()=>AzzuraDutaManual::save(req(['name'=>'Audit A','whatsapp'=>'081234567891','email'=>'audit-a@example.invalid','code'=>'stolen-code','enabled'=>1,'confirmed'=>1]),$a));});
+check('admin cannot silently change existing affiliate code',function()use(&$a){return rejects(fn()=>AzzuraDutaManual::save(req(['name'=>'Audit A','whatsapp'=>'081234567891','email'=>'audit-a@example.invalid','code'=>'stolen-code','enabled'=>1,'confirmed'=>1]),$a));});
 check('transaction lock stays released after refund',function()use(&$a,&$b,&$program,$unit){
  AzzuraReferral::save(req(['cookie_enabled'=>'1','cookie_days'=>30,'attribution'=>'first','lock_enabled'=>'1','lock_mode'=>'transaction','lock_days'=>30]));
  $phone='6281234567899';
@@ -34,5 +34,15 @@ check('transaction lock stays released after refund',function()use(&$a,&$b,&$pro
  AzzuraCheckout::update(req(['action'=>'refund','amount'=>1000000,'reference'=>'audit-lock-refund','note'=>'Audit refund','confirmed'=>1]),$tx);
  $l=DB::table('jamaah_affiliate_locks')->where('whatsapp',$phone)->first();
  return !AzzuraReferral::lockActive($l)&&DB::table('jamaah_transactions')->where('id',$tx)->value('affiliate_id')==$b;
+});
+check('self-service code aliases preserve accounts, transactions and locks',function()use(&$a,&$b,&$id){
+ $before=AzzuraFinance::balance($a);$old=DB::table('affiliate_accounts')->where('id',$a)->first();
+ AzzuraAffiliateCodes::change(req(['code'=>'Audit-New']),$a);
+ if(AzzuraAffiliateCodes::account('audit-new')->id!=$a||AzzuraAffiliateCodes::account('audit-a')->id!=$a)return false;
+ if(!rejects(fn()=>AzzuraAffiliateCodes::change(req(['code'=>'audit-a']),$b))||!rejects(fn()=>AzzuraAffiliateCodes::change(req(['code'=>'program']),$b))||!rejects(fn()=>AzzuraAffiliateCodes::change(req(['code'=>'audit-new']),$b)))return false;
+ if(!rejects(fn()=>AzzuraDutaManual::save(req(['name'=>'Audit C','whatsapp'=>'081234567893','email'=>'audit-c@example.invalid','code'=>'audit-a','enabled'=>1,'confirmed'=>1]))))return false;
+ if(AzzuraFinance::balance($a)!==$before||DB::table('jamaah_transactions')->where('id',$id)->value('affiliate_id')!=$a||DB::table('affiliate_accounts')->where('id',$a)->value('auth_version')!=$old->auth_version)return false;
+ AzzuraAffiliateCodes::change(req(['code'=>'audit-a']),$a);
+ return AzzuraAffiliateCodes::account('audit-new')->id==$a&&DB::table('affiliate_code_aliases')->where('affiliate_id',$a)->count()===2;
 });
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);

@@ -83,6 +83,31 @@ def magic():
     return True
 check('magic link via HTTP and dashboard isolation',magic)
 check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
+def short_referral():
+    for path,target in [('/audit-a','/'),('/audit-new','/'),('/r/audit-new','/'),('/audit-a/nisfu-syaban','/program/nisfu-syaban'),('/r/audit-new/nisfu-syaban','/program/nisfu-syaban')]:
+        code,headers,_=call(client(),path)
+        assert code==302 and p.urlparse(headers['Location']).path==target,(path,code)
+        assert 'noindex' in headers.get('X-Robots-Tag','')
+    return call(client(),'/program')[0]==200 and call(client(),'/no-such-affiliate')[0]==404
+check('short and legacy routes resolve current and historical codes',short_referral)
+def change_code():
+    code,_,body=call(duta,'/duta')
+    assert code==200 and Inputs(body).fields['referral'].endswith('/audit-a')
+    assert call(client(),'/duta/kode-affiliate',{'_token':csrf(body),'code':'stolen'})[0] in (302,419)
+    code,headers,_=call(duta,'/duta/kode-affiliate',{'_token':csrf(body),'code':'audit-short'})
+    assert code==302
+    code,_,body=call(duta,'/duta')
+    assert code==200 and Inputs(body).fields['referral'].endswith('/audit-short')
+    assert '/audit-a' in body and 'Kode affiliate berhasil disimpan' in body
+    for path in ['/audit-a','/audit-short','/r/audit-a']:
+        code,headers,_=call(client(),path)
+        assert code==302
+        cookie=next(x for x in headers.get_all('Set-Cookie',[]) if x.startswith('azzura_ref_v2='))
+        code,_,body=call(client(),'/',headers={'Cookie':cookie.split(';')[0]})
+        assert code==200 and 'audit-short' in body
+    return True
+check('Duta can change own code and old links keep current WhatsApp attribution',change_code)
+
 def reused():
     other=client();_,_,body=call(other,'/duta/masuk')
     code,_,_=call(other,'/duta/masuk',{'_token':csrf(body),'token':magic_token})

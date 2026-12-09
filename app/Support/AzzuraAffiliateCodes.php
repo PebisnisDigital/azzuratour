@@ -17,7 +17,7 @@ class AzzuraAffiliateCodes {
  }
  public static function claim(string $code,int $id):void{
   DB::table('affiliate_code_aliases')->insertOrIgnore(['code'=>$code,'affiliate_id'=>$id,'created_at'=>now()]);
-  if((int)DB::table('affiliate_code_aliases')->where('code',$code)->value('affiliate_id')!==$id)throw ValidationException::withMessages(['code'=>'Kode sudah dimiliki Duta lain. Pilih kode berbeda.']);
+  if((int)DB::table('affiliate_code_aliases')->where('code',$code)->lockForUpdate()->value('affiliate_id')!==$id)throw ValidationException::withMessages(['code'=>'Kode sudah dimiliki Duta lain. Pilih kode berbeda.']);
  }
  public static function change(Request $r,int $id):void{
   $r->merge(['code'=>is_string($r->input('code'))?strtolower(trim($r->input('code'))):$r->input('code')]);
