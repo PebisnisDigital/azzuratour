@@ -150,6 +150,19 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 @media(max-width:760px){.hero-slide{object-position:center 77%}}
 /* Keep a gentle opacity-only dissolve even with reduced motion; no spatial movement. */
 @media(prefers-reduced-motion:reduce){.hero-slide-second{will-change:auto}}
+
+/* HALALOVE photo editorial: portrait + two landscape photos, natural proportions. */
+.halalove-gallery-block{min-width:0;padding:9px;background:var(--white);border:1px solid #b8860b40;border-radius:15px;box-shadow:0 12px 32px #3b2a1f0c}
+.halalove-gallery{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,7fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;aspect-ratio:1.40}
+.halalove-photo{display:block;position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:7px;background:var(--beige)}
+.halalove-photo-main{grid-row:span 2}
+.halalove-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transition:transform .45s ease}
+.halalove-photo:hover img{transform:scale(1.035)}
+.halalove-photo:focus-visible{outline:3px solid var(--dark-gold);outline-offset:2px}
+.halalove-gallery-caption{text-align:center;color:var(--brown);font-size:.76rem;letter-spacing:.05em;padding:12px 4px 4px}
+.halalove-gallery-caption span{color:var(--dark-gold);margin-right:5px}
+@media(max-width:760px){.halalove-gallery-block{padding:6px;border-radius:12px}.halalove-gallery{gap:6px}.halalove-photo{border-radius:5px}.halalove-gallery-caption{font-size:.7rem}}
+@media(prefers-reduced-motion:reduce){.halalove-photo img{transition:none}.halalove-photo:hover img{transform:none}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -176,13 +189,13 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 </div><div style="text-align:center;margin:25px 0"><a class="btn brown" href="/program">Lihat Semua Program →</a></div><p class="section-note">Harga dan jadwal mengacu pada brosur. Konfirmasikan ketersediaan, durasi, dan ketentuan kepada tim Azzura.</p></div></section>
 <section class="section halalove" id="halalove" aria-labelledby="halalove-title">
 <div class="wrap halalove-grid">
-<div class="halalove-art" aria-label="Identitas tipografi HALALOVE by AzzuraTour">
-<div class="halalove-arch" aria-hidden="true"></div>
-<div class="halalove-mark" aria-hidden="true"><svg viewBox="0 0 112 86" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="42" cy="48" r="25"/><circle cx="70" cy="48" r="25"/><path d="M56 5v12M50 11h12M26 17l5 5m55-5-5 5" stroke-linecap="round"/></svg></div>
-<div class="halalove-wordmark">HALA<span>LOVE</span></div>
-<div class="halalove-by">by AzzuraTour</div>
-<div class="halalove-divider" aria-hidden="true"><span>✦</span></div>
-<div class="halalove-motto" lang="en">{{ $site['halalove_tagline'] }}</div>
+<div class="halalove-gallery-block">
+<div class="halalove-gallery" aria-label="Galeri dokumentasi HALALOVE di Makkah">
+<a class="halalove-photo halalove-photo-main" href="/images/halalove-2.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 2 (tab baru)"><img src="/images/halalove-2-800.webp" srcset="/images/halalove-2-800.webp 600w, /images/halalove-2.webp 1200w" sizes="(max-width: 760px) 45vw, 26vw" width="600" height="800" loading="lazy" decoding="async" alt="Pasangan dan keluarga berfoto di depan Ka'bah"></a>
+<a class="halalove-photo" href="/images/halalove-1.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 1 (tab baru)"><img src="/images/halalove-1-800.webp" srcset="/images/halalove-1-800.webp 800w, /images/halalove-1.webp 1600w" sizes="(max-width: 760px) 42vw, 24vw" width="800" height="600" loading="lazy" decoding="async" alt="Foto pasangan dengan keluarga di Masjidil Haram"></a>
+<a class="halalove-photo" href="/images/halalove-3.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 3 (tab baru)"><img src="/images/halalove-3-800.webp" srcset="/images/halalove-3-800.webp 800w, /images/halalove-3.webp 1600w" sizes="(max-width: 760px) 42vw, 24vw" width="800" height="600" loading="lazy" decoding="async" alt="Dokumentasi pasangan dan rombongan keluarga di depan Ka'bah"></a>
+</div>
+<div class="halalove-gallery-caption"><span>✦</span> Dokumentasi HALALOVE di Makkah</div>
 </div>
 <div class="halalove-copy">
 <span class="eyebrow">Program spesial Azzura</span>
