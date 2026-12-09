@@ -113,12 +113,11 @@ html{scroll-padding-top:90px}
 .header.header-over-hero a:focus-visible,.header.header-over-hero button:focus-visible{outline-color:#f6dc94}
 @media(max-width:1020px){.header.header-over-hero{margin-bottom:-71px}.header.header-over-hero .logo{width:112px;height:57px}.header.header-over-hero .navlinks{background:#30241cf5;border-bottom:1px solid #d4af3744;box-shadow:0 10px 25px #0003}.header.header-over-hero .navlinks a{color:#fffdf8}.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}}
 @media(prefers-reduced-motion:reduce){.header.header-over-hero{transition:none}}
-/* CSS-first logo motion, finite bursts; no hover pause or frame-by-frame JS. */
-@-webkit-keyframes azzuraBreathA{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
-@keyframes azzuraBreathA{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
-@-webkit-keyframes azzuraBreathB{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
-@keyframes azzuraBreathB{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
-.header .logo{-webkit-transform-origin:left center;transform-origin:left center;-webkit-animation:azzuraBreathA 1.4s ease-in-out 3;animation:azzuraBreathA 1.4s ease-in-out 3}
-.header.logo-pulse-b .logo{-webkit-animation-name:azzuraBreathB;animation-name:azzuraBreathB}
-@media(prefers-reduced-motion:reduce){.header:not(.logo-motion-opt-in) .logo{-webkit-animation:none!important;animation:none!important;transform:none!important}}
+/* One gentle size change per section, with a single opening motion. */
+@-webkit-keyframes azzuraLogoIntro{from{-webkit-transform:scale(1);transform:scale(1)}to{-webkit-transform:scale(.64);transform:scale(.64)}}
+@keyframes azzuraLogoIntro{from{-webkit-transform:scale(1);transform:scale(1)}to{-webkit-transform:scale(.64);transform:scale(.64)}}
+.header .logo{-webkit-transform-origin:left center;transform-origin:left center;-webkit-transform:scale(1);transform:scale(1);-webkit-transition:-webkit-transform .8s ease-in-out;transition:transform .8s ease-in-out}
+.header.logo-compact .logo{-webkit-transform:scale(.64);transform:scale(.64)}
+.header.logo-intro .logo{-webkit-animation:azzuraLogoIntro .8s ease-in-out 1 both;animation:azzuraLogoIntro .8s ease-in-out 1 both;-webkit-transition:none;transition:none}
+@media(prefers-reduced-motion:reduce){.header:not(.logo-motion-opt-in) .logo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important;-webkit-transform:none!important;transform:none!important}}
 </style>
