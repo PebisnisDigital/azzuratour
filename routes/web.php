@@ -13,6 +13,8 @@ require_once base_path('app/Support/AzzuraCommissionAdmin.php');
 require_once base_path('app/Support/AzzuraAffiliatePrograms.php');
 require_once base_path('app/Support/AzzuraReferral.php');
 require_once base_path('app/Support/AzzuraCheckout.php');
+require base_path('routes/demo.php');
+Route::redirect('/admin/masuk','/admin/login');
 Route::view('/', 'home');
 Route::get('/program',function(Request $r){
  $today=(new \DateTimeImmutable('today',new \DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
