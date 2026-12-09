@@ -113,8 +113,12 @@ html{scroll-padding-top:90px}
 .header.header-over-hero a:focus-visible,.header.header-over-hero button:focus-visible{outline-color:#f6dc94}
 @media(max-width:1020px){.header.header-over-hero{margin-bottom:-71px}.header.header-over-hero .logo{width:112px;height:57px}.header.header-over-hero .navlinks{background:#30241cf5;border-bottom:1px solid #d4af3744;box-shadow:0 10px 25px #0003}.header.header-over-hero .navlinks a{color:#fffdf8}.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}}
 @media(prefers-reduced-motion:reduce){.header.header-over-hero{transition:none}}
-/* Scroll-driven breathing motion: preserve the header's layout and touch target. */
-.header .logo{transform:scale(1);transform-origin:left center;animation:none}
-.header.logo-in-motion .logo{will-change:transform}
-@media(prefers-reduced-motion:reduce){.header .logo{transform:none!important;animation:none!important}}
+/* CSS-first logo motion, finite bursts; no hover pause or frame-by-frame JS. */
+@-webkit-keyframes azzuraBreathA{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
+@keyframes azzuraBreathA{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
+@-webkit-keyframes azzuraBreathB{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
+@keyframes azzuraBreathB{0%,100%{-webkit-transform:scale(1);transform:scale(1)}50%{-webkit-transform:scale(.64);transform:scale(.64)}}
+.header .logo{-webkit-transform-origin:left center;transform-origin:left center;-webkit-animation:azzuraBreathA 1.4s ease-in-out 3;animation:azzuraBreathA 1.4s ease-in-out 3}
+.header.logo-pulse-b .logo{-webkit-animation-name:azzuraBreathB;animation-name:azzuraBreathB}
+@media(prefers-reduced-motion:reduce){.header:not(.logo-motion-opt-in) .logo{-webkit-animation:none!important;animation:none!important;transform:none!important}}
 </style>
