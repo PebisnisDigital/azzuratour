@@ -3,7 +3,7 @@ on:
   push:
     branches: [audit/azzura-uiux-20261208]
 permissions:
-  contents: write
+  contents: read
 jobs:
   isolated-audit:
     runs-on: ubuntu-latest
@@ -70,8 +70,6 @@ jobs:
         run: |
           python3 -m pip install playwright pillow
           python3 -m playwright install --with-deps chromium
-      - name: Generate responsive brochure assets
-        run: python3 scripts/build-poster-variants.py
       - name: Capture responsive UI evidence
         env:
           SESSION_DRIVER: file
@@ -91,13 +89,3 @@ jobs:
           name: azzura-uiux-audit
           path: audit-screenshots/
           retention-days: 7
-      - name: Commit only verified generated images
-        if: success()
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/images/nisfu-syaban-640.webp public/images/itikaf-tanah-suci-640.webp public/images/garuda-november-640.webp
-          if ! git diff --cached --quiet; then
-            git commit -m "Add verified responsive brochure image variants"
-            git push origin HEAD:audit/azzura-uiux-20261208
-          fi
