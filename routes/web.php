@@ -16,6 +16,7 @@ require_once base_path('app/Support/AzzuraReferral.php');
 require_once base_path('app/Support/AzzuraCheckout.php');
 require_once base_path('app/Support/AzzuraWebAnalytics.php');
 require_once base_path('app/Support/AzzuraPortalAccounts.php');
+require_once base_path('app/Support/AzzuraAdminRoles.php');
 require base_path('routes/demo.php');
 Route::post('/analytics/consent',[AzzuraWebAnalytics::class,'consent'])->middleware('throttle:30,1,analytics-consent');
 Route::post('/analytics/event',[AzzuraWebAnalytics::class,'collect'])->middleware('throttle:120,1,analytics-events');
@@ -70,6 +71,11 @@ Route::post('/akses/pemulihan-admin',[AzzuraPortalAccounts::class,'resetPassword
 Route::get('/admin/login',function(Request $r){if(AzzuraPortalAccounts::validSession($r))return redirect('/admin');return response()->view('admin.login',['configured'=>AzzuraPortalAccounts::configured()])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',[AzzuraPortalAccounts::class,'login'])->middleware('throttle:5,1,admin-login');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
+    Route::get('/admins',fn()=>view('admin.panel',['page'=>'admins','adminRows'=>AzzuraAdminRoles::rows(),'adminAudit'=>AzzuraAdminRoles::audit()]));
+    Route::post('/admins',fn(Request $r)=>redirect('/admin/admins')->with('admin_invite',AzzuraAdminRoles::create($r))->with('success','Undangan admin berhasil dibuat.'));
+    Route::post('/admins/{id}',function(Request $r,$id){AzzuraAdminRoles::update($r,(int)$id);return redirect('/admin/admins')->with('success','Hak akses tersimpan. Sesi akun yang berubah telah dibatalkan.');})->whereNumber('id');
+    Route::post('/admins/{id}/invite',fn(Request $r,$id)=>redirect('/admin/admins')->with('admin_invite',AzzuraAdminRoles::reissue($r,(int)$id))->with('success','Undangan baru dibuat.'))->whereNumber('id');
+    Route::post('/admins/{id}/cancel',function(Request $r,$id){AzzuraAdminRoles::cancel($r,(int)$id);return redirect('/admin/admins')->with('success','Undangan lama dibatalkan.');})->whereNumber('id');
     Route::get('/analytics',fn()=>view('admin.panel',['page'=>'analytics','analyticsSettings'=>AzzuraWebAnalytics::settings()]));
     Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1,analytics-dashboard');
     Route::post('/analytics/settings',function(Request $r){AzzuraWebAnalytics::save($r);return redirect('/admin/analytics#tracking-settings')->with('success','Pengaturan analytics tersimpan.');});
