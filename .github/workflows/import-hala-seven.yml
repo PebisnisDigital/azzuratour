@@ -1,0 +1,36 @@
+name: Import additional HalaLove photo
+on:
+  push:
+    branches: [assets/halalove-seven-20261209]
+    paths: ['.github/workflows/import-hala-seven.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Optimize photo
+        run: |
+          set -eu
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/11dp5azu9a8jsu85lldjv/WhatsApp-Image-2026-12-09-at-14.47.20.jpeg?rlkey=t9swxo4plt6cec8omz7xpbjiz&st=szkdr6qj&dl=1' -o /tmp/hala7.jpeg
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          with Image.open('/tmp/hala7.jpeg') as src:
+              im=ImageOps.exif_transpose(src).convert('RGB')
+              assert min(im.size)>=200
+              im.thumbnail((1600,1600),Image.Resampling.LANCZOS)
+              im.save('public/images/halalove-7.webp',quality=86,method=6)
+              print('full',im.size)
+              im.thumbnail((800,800),Image.Resampling.LANCZOS)
+              im.save('public/images/halalove-7-800.webp',quality=81,method=6)
+              print('thumb',im.size)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/images/halalove-7*.webp
+          git rm .github/workflows/import-hala-seven.yml
+          git commit -m "Import seventh HalaLove photograph"
+          git push origin HEAD:assets/halalove-seven-20261209
