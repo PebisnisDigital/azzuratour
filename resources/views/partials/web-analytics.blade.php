@@ -1,16 +1,32 @@
 @php $analytics=AzzuraWebAnalytics::config(request()); @endphp
 @if(!AzzuraWebAnalytics::excluded(request()) && !request()->is('admin','admin/*','duta','duta/*','demo','demo/*'))
 <style>
-.azzura-consent{position:fixed;bottom:90px;left:16px;width:min(420px,calc(100% - 32px));z-index:40;padding:16px;border:1px solid #d4af3770;border-radius:12px;background:#fffdf8;color:#2e2a24;box-shadow:0 8px 30px #0003;font:14px/1.5 system-ui}.azzura-consent p{margin:6px 0 12px}.azzura-consent form{display:flex;gap:8px;flex-wrap:wrap}.azzura-consent button{padding:9px 14px;border:1px solid #b8860b;border-radius:6px;background:#d4af37;color:#2e2a24;font:600 13px system-ui;cursor:pointer}.azzura-consent button[value=deny]{background:#fffdf8}.azzura-consent a{text-decoration:underline;color:#6f4e37}@media(max-width:760px){.azzura-consent{bottom:100px}}
+/* Small, non-modal privacy bar; dock stays above it while visible. */
+.azzura-consent{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:12px;width:min(440px,calc(100% - 24px));z-index:40;padding:10px 12px;border:1px solid #d4af3770;border-radius:10px;background:#fffdf8;color:#2e2a24;box-shadow:0 4px 20px #0002;font:13px/1.35 system-ui;box-sizing:border-box;transition:opacity .24s ease,transform .24s ease}
+.azzura-consent[hidden]{display:none!important}
+.azzura-consent.privacy-enter{opacity:0;transform:translateY(8px);pointer-events:none}
+.azzura-consent p{margin:0 0 8px;font:inherit;color:inherit}
+.azzura-consent form{display:flex;gap:8px;margin:0}
+.azzura-consent button{flex:1;min-height:44px;padding:6px 10px;border:1px solid #b8860b;border-radius:6px;background:#fffdf8;color:#2e2a24;font:600 13px/1.2 system-ui;cursor:pointer}
+.azzura-consent button:disabled{opacity:.65;cursor:wait}
+.azzura-consent button:focus-visible{outline:2px solid #6f4e37;outline-offset:2px}
+.azzura-consent a{text-decoration:underline;color:#6f4e37}
+.azzura-consent .privacy-error{font-size:12px;color:#763b2d;margin:7px 0 0}
+html.azzura-consent-visible .contact-dock{bottom:calc(var(--azzura-consent-offset,0px) + 16px + env(safe-area-inset-bottom,0px))}
+@media(max-width:760px){.azzura-consent{left:8px;width:calc(100% - 16px);padding:9px 11px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){.azzura-consent{transition:none}}
 </style>
-@if($analytics['enabled'] && !$analytics['choice'] && request()->header('Sec-GPC')!=='1')
-<aside class="azzura-consent" aria-label="Pilihan analytics"><strong>Privasi pengunjung</strong><p>Izinkan pengukuran kunjungan dan interaksi website? Analytics bersifat opsional. Jika diaktifkan oleh Azzura, Google Analytics atau Tag Manager juga dapat digunakan. <a href="/privasi-cookie">Pelajari pilihan Anda</a>.</p><form method="POST" action="/analytics/consent">@csrf<input type="hidden" name="return_path" value="/{{ request()->path() === '/' ? '' : request()->path() }}"><input type="hidden" name="source" value="{{ $analytics['landingSource'] }}"><button name="choice" value="deny">Tolak</button><button name="choice" value="allow">Izinkan analytics</button></form></aside>
+@if($analytics['enabled'] && !$analytics['choice'] && request()->header('Sec-GPC')!=='1' && !request()->is('privasi-cookie'))
+<aside class="azzura-consent" aria-label="Pilihan analytics"><p>Izinkan analytics untuk membantu kami meningkatkan layanan? <a href="/privasi-cookie">Privasi</a>.</p><form method="POST" action="/analytics/consent">@csrf<input type="hidden" name="return_path" value="/{{ request()->path() === '/' ? '' : request()->path() }}"><input type="hidden" name="source" value="{{ $analytics['landingSource'] }}"><button type="submit" name="choice" value="deny">Tolak</button><button type="submit" name="choice" value="allow">Izinkan</button></form><p class="privacy-error" role="status" hidden></p></aside>
 @endif
-@if($analytics['enabled'] && $analytics['allowed'])
+@if($analytics['enabled'])
 <script>
 (function(){
  var cfg=@json($analytics);
- if(navigator.globalPrivacyControl===true)return;
+ if(navigator.globalPrivacyControl===true){var hiddenBar=document.querySelector('.azzura-consent');if(hiddenBar)hiddenBar.hidden=true;return;}
+ var started=false;
+ function startTracking(){
+ if(started)return;started=true;
  var path=location.pathname, page=path==='/'?'beranda':path==='/program'?'program':path.indexOf('/program/')===0?'detail_program':path==='/artikel'?'artikel':path.indexOf('/artikel/')===0?'detail_artikel':path==='/tentang-kami'?'tentang':path==='/kontak'?'kontak':path==='/daftar-affiliate'?'duta':path==='/privasi-cookie'?'privasi':null;
  if(!page)return;
  var section=page, source='langsung', params=new URLSearchParams(location.search), u=(params.get('utm_source')||'').toLowerCase(), host='';
@@ -42,6 +58,37 @@
  });
  setInterval(function(){if(!document.hidden)event('heartbeat',section);},30000);
  document.addEventListener('visibilitychange',function(){if(!document.hidden)event('heartbeat',section);});
+ }
+ if(cfg.allowed)startTracking();
+ var bar=document.querySelector('.azzura-consent');
+ if(!bar)return;
+ var root=document.documentElement,form=bar.querySelector('form'),buttons=Array.from(form.querySelectorAll('button[name=choice]')),error=bar.querySelector('.privacy-error'),pending=false,selected=null,delay,resizeObserver;
+ function adjustDock(){if(!bar.hidden&&!bar.classList.contains('privacy-enter')){root.style.setProperty('--azzura-consent-offset',(Math.ceil(bar.getBoundingClientRect().height)+8)+'px');root.classList.add('azzura-consent-visible');}}
+ function showBar(){bar.hidden=false;bar.classList.add('privacy-enter');void bar.offsetWidth;bar.classList.remove('privacy-enter');adjustDock();}
+ function hideBar(){
+  clearTimeout(delay);root.classList.remove('azzura-consent-visible');root.style.removeProperty('--azzura-consent-offset');window.removeEventListener('resize',adjustDock);if(resizeObserver)resizeObserver.disconnect();
+  bar.classList.add('privacy-enter');setTimeout(function(){bar.hidden=true;},250);
+ }
+ bar.hidden=true;delay=setTimeout(showBar,5000);
+ window.addEventListener('resize',adjustDock,{passive:true});
+ if('ResizeObserver' in window){resizeObserver=new ResizeObserver(adjustDock);resizeObserver.observe(bar);}
+ if(!window.fetch)return; // Standard form remains the fallback without fetch.
+ buttons.forEach(function(button){button.addEventListener('click',function(){selected=button.value;});});
+ form.addEventListener('submit',function(e){
+  e.preventDefault();if(pending)return;
+  var choice=e.submitter?e.submitter.value:selected;
+  if(choice!=='allow'&&choice!=='deny')return;
+  pending=true;buttons.forEach(function(button){button.disabled=true;});error.hidden=true;
+  var payload=new FormData(form);payload.set('choice',choice);
+  fetch(form.action,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:payload,redirect:'error',cache:'no-store'}).then(function(response){
+   if(!response.ok)throw Error('Consent request failed');return response.json();
+  }).then(function(data){
+   if(data.choice!=='allow'&&data.choice!=='deny')throw Error('Invalid response');
+   hideBar();if(data.allowed&&data.choice==='allow')startTracking();
+  }).catch(function(){
+   error.textContent='Pilihan belum tersimpan. Coba lagi.';error.hidden=false;adjustDock();
+  }).finally(function(){pending=false;buttons.forEach(function(button){button.disabled=false;});});
+ });
 })();
 </script>
 @endif

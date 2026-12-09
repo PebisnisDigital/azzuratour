@@ -34,8 +34,9 @@ class AzzuraWebAnalytics {
   $choice=$r->header('Sec-GPC')==='1'?'deny':$v['choice'];
   $path=$v['return_path']??'/privasi-cookie';
   if(!preg_match('~^/(?:program(?:/[a-z0-9-]+)?|artikel(?:/[a-z0-9-]+)?|tentang-kami|kontak|daftar-affiliate|privasi-cookie)?$~D',$path))$path='/privasi-cookie';
-  if($choice==='allow')$r->session()->flash('analytics_landing_source',$v['source']??'langsung');
-  $response=redirect()->to($path)->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,($r->isSecure()||(bool)config('session.secure')),true,false,'lax');
+  if($choice==='allow'&&!$r->expectsJson())$r->session()->flash('analytics_landing_source',$v['source']??'langsung');
+  $response=$r->expectsJson()?response()->json(['choice'=>$choice,'allowed'=>$choice==='allow'&&!self::excluded($r)&&self::settings()->enabled]):redirect()->to($path);
+  $response->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,($r->isSecure()||(bool)config('session.secure')),true,false,'lax');
   if($choice==='deny'){
    $id=self::visitor($r);
    if($id)DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>'privasi','source'=>'langsung','seen_at'=>now('UTC'),'revoked_at'=>now('UTC')]],['visitor'],['revoked_at']);
