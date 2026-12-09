@@ -113,8 +113,9 @@ html{scroll-padding-top:90px}
 .header.header-over-hero a:focus-visible,.header.header-over-hero button:focus-visible{outline-color:#f6dc94}
 @media(max-width:1020px){.header.header-over-hero{margin-bottom:-71px}.header.header-over-hero .logo{width:112px;height:57px}.header.header-over-hero .navlinks{background:#30241cf5;border-bottom:1px solid #d4af3744;box-shadow:0 10px 25px #0003}.header.header-over-hero .navlinks a{color:#fffdf8}.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}}
 @media(prefers-reduced-motion:reduce){.header.header-over-hero{transition:none}}
-/* Scroll-responsive logo: transform only, so sticky header and page do not jump. */
-.header .logo{transform:scale(1);transform-origin:left center;transition:transform .38s cubic-bezier(.22,.61,.36,1)}
-.header.is-scrolled .logo{transform:scale(.78)}
-@media(prefers-reduced-motion:reduce){.header .logo{transition:none}}
+/* Gentle repeating logo pulse, independent of scroll; layout stays fixed. */
+@keyframes azzuraLogoPulse{0%,100%{transform:scale(1)}50%{transform:scale(.82)}}
+.header .logo{transform:scale(1);transform-origin:left center;animation:azzuraLogoPulse 2.8s ease-in-out infinite}
+.header a:hover .logo,.header a:focus-visible .logo{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.header .logo{animation:none;transform:scale(1)}}
 </style>
