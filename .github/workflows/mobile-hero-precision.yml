@@ -1,0 +1,26 @@
+name: Verify mobile hero photo fit
+on:
+  push:
+    branches: [audit/mobile-hero-precision-20261210]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [width,height] of [[320,568],[360,640],[390,844],[430,932],[1440,900]]){
+          const p=await b.newPage({viewport:{width,height},deviceScaleFactor:width<761?2:1,hasTouch:width<761,isMobile:width<761});
+          await p.goto('https://azzuratour.up.railway.app/?hero-fit='+Date.now(),{waitUntil:'domcontentloaded'});
+          await p.locator('.hero-slide').evaluateAll(async els=>Promise.all(els.map(e=>e.decode())));
+          const d=await p.evaluate(()=>{const r=e=>{const a=e.getBoundingClientRect();return {x:a.x,y:a.y,bottom:a.bottom,w:a.width,h:a.height}};const s=document.querySelector('.hero-stage'),l=s.querySelector('.hero-landscape'),i=s.querySelector('.hero-inner'),h=document.querySelector('.header');return {viewport:[innerWidth,innerHeight],stage:r(s),photo:r(l),copy:r(i),header:r(h),images:Array.from(l.querySelectorAll('img')).map(e=>({rect:r(e),fit:getComputedStyle(e).objectFit,natural:[e.naturalWidth,e.naturalHeight]})),overflow:document.documentElement.scrollWidth>innerWidth,ppiu:r(s.querySelector('.hero-ppiu'))};});
+          assert.equal(d.overflow,false);assert.equal(d.images.length,2);
+          if(width<761){assert.ok(d.copy.y>=d.header.bottom-1);assert.ok(d.copy.bottom<=d.photo.y+1);assert.ok(Math.abs(d.photo.w-width)<1);assert.ok(Math.abs(d.photo.h-width*.75)<1);assert.ok(d.photo.bottom<=d.stage.bottom-60);assert.ok(d.stage.h>=height-1);assert.ok(d.images.every(i=>i.fit==='contain'&&i.natural[0]>0&&Math.abs(i.rect.w/i.rect.h-4/3)<.01));}
+          console.log('PASS',width,height,JSON.stringify(d));await p.close();}
+          await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
