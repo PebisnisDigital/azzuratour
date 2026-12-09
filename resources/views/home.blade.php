@@ -209,6 +209,20 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 /* Seven photos: balanced additional row, with uncropped full images in the popup. */
 .halalove-gallery-extra{grid-template-columns:repeat(4,minmax(0,1fr))}.halalove-gallery-extra [data-hala-photo="6"] img{object-position:center 60%}
 @media(max-width:760px){.halalove-gallery-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.hala-thumbs{justify-content:flex-start}.hala-lightbox .hala-thumbs button{width:clamp(36px,12vw,52px)}}
+
+/* Fit each original photo inside the full available viewport; no intrinsic grid sizing or clipping. */
+.hala-lightbox{width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#100d0c}
+.hala-lightbox-shell{width:100%;max-width:none;height:100%;min-height:0;min-width:0;padding:12px 16px;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.hala-lightbox-head{min-width:0}
+.hala-lightbox-controls{display:flex;flex:none;align-items:center;gap:8px}
+.hala-lightbox-stage{position:relative;display:block;min-width:0;min-height:0;width:100%;height:100%;overflow:visible}
+.hala-lightbox-frame{position:absolute;inset:0;display:block;width:100%;height:100%;min-width:0;min-height:0;overflow:visible}
+.hala-lightbox-frame img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;transform:none}
+@keyframes halaPhotoIn{from{opacity:.35}to{opacity:1}}
+.hala-lightbox-foot{min-height:0}
+.hala-lightbox .hala-thumbs button{width:clamp(36px,7vw,70px);height:clamp(32px,5vw,50px)}
+@media(max-width:760px){.hala-lightbox-shell{padding:6px 4px 8px;gap:6px}.hala-lightbox-head{padding:0 5px;gap:5px}.hala-lightbox-head strong{font-size:1.3rem}.hala-lightbox-head small{font-size:.58rem}.hala-lightbox-controls{gap:4px}.hala-lightbox button:not(.hala-open-all):not([data-hala-thumb]){min-width:40px;min-height:40px}.hala-counter{font-size:.75rem;white-space:nowrap}.hala-image-caption{margin:0 8px 4px;font-size:.72rem}.hala-lightbox .hala-thumbs button{width:clamp(34px,12vw,48px);height:34px}.hala-thumbs{gap:4px;justify-content:center;padding:2px}}
+@media(max-height:440px){.hala-lightbox-shell{padding:4px;gap:4px}.hala-lightbox-head small,.hala-image-caption{display:none}.hala-lightbox .hala-thumbs button{height:25px}.hala-lightbox-head strong{font-size:1.15rem}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -246,8 +260,8 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <div class="halalove-gallery-caption"><span>✦</span> Dokumentasi HalaLove di Makkah <button type="button" class="hala-open-all" hidden>Lihat 7 Foto ↗</button></div>
 </div>
 <dialog class="hala-lightbox" id="hala-lightbox" aria-label="Galeri foto HalaLove" aria-modal="true">
-<div class="hala-lightbox-shell"><div class="hala-lightbox-head"><div><strong>HalaLove</strong><small>by AzzuraTour</small></div><span class="hala-counter" aria-live="polite">1 / 7</span><button class="hala-close" type="button" aria-label="Tutup galeri">×</button></div>
-<div class="hala-lightbox-stage"><button type="button" class="hala-prev" aria-label="Foto sebelumnya">‹</button><div class="hala-lightbox-frame"><img id="hala-full-photo" alt=""></div><button type="button" class="hala-next" aria-label="Foto berikutnya">›</button></div>
+<div class="hala-lightbox-shell"><div class="hala-lightbox-head"><div><strong>HalaLove</strong><small>by AzzuraTour</small></div><div class="hala-lightbox-controls"><button type="button" class="hala-prev" aria-label="Foto sebelumnya">‹</button><span class="hala-counter" aria-live="polite">1 / 7</span><button type="button" class="hala-next" aria-label="Foto berikutnya">›</button><button class="hala-close" type="button" aria-label="Tutup galeri">×</button></div></div>
+<div class="hala-lightbox-stage"><div class="hala-lightbox-frame"><img id="hala-full-photo" alt=""></div></div>
 <div class="hala-lightbox-foot"><p class="hala-image-caption"></p><div class="hala-thumbs" aria-label="Pilih foto"><button type="button" data-hala-thumb="0" aria-label="Foto 1 dari 7"><img src="/images/halalove-2-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="1" aria-label="Foto 2 dari 7"><img src="/images/halalove-1-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="2" aria-label="Foto 3 dari 7"><img src="/images/halalove-3-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="3" aria-label="Foto 4 dari 7"><img src="/images/halalove-4-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="4" aria-label="Foto 5 dari 7"><img src="/images/halalove-5-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="5" aria-label="Foto 6 dari 7"><img src="/images/halalove-6-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="6" aria-label="Foto 7 dari 7"><img src="/images/halalove-7-800.webp" alt="" loading="lazy"></button></div></div></div>
 </dialog>
 <div class="halalove-copy">
