@@ -1,0 +1,38 @@
+name: Import approved HALALOVE photographs
+on:
+  push:
+    branches: [assets/halalove-gallery-20261209]
+    paths: ['.github/workflows/import-halalove-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and optimize originals
+        run: |
+          set -eu
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/127gkeofgazxcengmn0y4/WhatsApp-Image-2026-12-09-at-13.15.38.jpeg?rlkey=1dzhsquqxg3nww3i7k3ngiufc&dl=1' -o /tmp/halalove-1.jpeg
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/gv9yzxk44pv6t7dle1pjg/WhatsApp-Image-2026-12-09-at-13.16.15.jpeg?rlkey=ohutphww8n37e1604rlu5vawo&dl=1' -o /tmp/halalove-2.jpeg
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/jskv8er12qwky2p0nvwvt/WhatsApp-Image-2026-12-09-at-13.16.52.jpeg?rlkey=82diz7qxfn9546haooqt2dw3o&dl=1' -o /tmp/halalove-3.jpeg
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from PIL import Image, ImageOps
+          for i in range(1,4):
+              with Image.open(f'/tmp/halalove-{i}.jpeg') as src:
+                  im=ImageOps.exif_transpose(src).convert('RGB')
+                  assert min(im.size)>=200
+                  im.thumbnail((1600,1600),Image.Resampling.LANCZOS)
+                  im.save(f'public/images/halalove-{i}.webp',quality=86,method=6)
+                  print(i,im.size)
+                  im.thumbnail((800,800),Image.Resampling.LANCZOS)
+                  im.save(f'public/images/halalove-{i}-800.webp',quality=81,method=6)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/images/halalove-*.webp
+          git rm .github/workflows/import-halalove-once.yml
+          git commit -m "Import three approved HALALOVE gallery photos"
+          git push origin HEAD:assets/halalove-gallery-20261209
