@@ -18,22 +18,32 @@ jobs:
             const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
             await Promise.all([['desktop',{viewport:{width:1440,height:900}}],['mobile',{viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2}],['reduced',{reducedMotion:'reduce',viewport:{width:1440,height:900}}]].map(async ([name,opts])=>{
               const p=await b.newPage(opts);
-              p.on('pageerror',e=>console.log(name,'PAGE ERROR',e.message));
-              const url='https://azzuratour.up.railway.app/?hero-audit='+Date.now();
-              await p.goto(url,{waitUntil:'domcontentloaded'});
+              await p.goto('https://azzuratour.up.railway.app/?hero-smooth-audit='+Date.now(),{waitUntil:'domcontentloaded'});
               const second=p.locator('.hero-slide-second');
-              await second.evaluate(img=>img.decode());
-              const sample=()=>second.evaluate(el=>({opacity:Number(getComputedStyle(el).opacity),animation:getComputedStyle(el).animationName,ready:[...el.parentElement.querySelectorAll('img')].every(x=>x.complete&&x.naturalWidth>0),time:el.getAnimations()[0]?.currentTime,iterations:getComputedStyle(el).animationIterationCount}));
-              const a=await sample(); console.log(name,'initial',JSON.stringify(a)); assert.match(a.animation,/azzuraHero/); assert.equal(a.iterations,'infinite'); 
-              await p.waitForTimeout(4200);
-              const c=await sample();console.log(name,'4.2s',JSON.stringify(c));assert.ok(c.opacity>.9 && c.ready);
-              await p.waitForTimeout(3000);
-              const d=await sample();console.log(name,'7.2s',JSON.stringify(d));assert.ok(d.opacity<.1 && d.ready);
-              await p.waitForTimeout(3000);
-              const e=await sample();console.log(name,'10.2s',JSON.stringify(e));assert.ok(e.opacity>.9 && e.ready);
+              const info=await second.evaluate(async el=>{
+                await Promise.all([...el.parentElement.querySelectorAll('img')].map(img=>img.decode()));
+                const a=el.getAnimations()[0];
+                const timing=a.effect.getTiming();
+                a.pause();
+                const samples=[];
+                for(const t of [3000,3450,3900,4350,4800,6000,6450,6900,7350,7800,9000,9900]){
+                  a.currentTime=t;
+                  samples.push([t,Number(getComputedStyle(el).opacity)]);
+                }
+                a.play();
+                return {timing,samples,baseOpacity:getComputedStyle(el.previousElementSibling).opacity};
+              });
+              console.log(name,JSON.stringify(info));
+              assert.equal(info.timing.duration,6000);
+              assert.equal(info.timing.delay,3000);
+              assert.equal(info.baseOpacity,'1');
+              const v=info.samples.map(x=>x[1]);
+              assert.ok(v[0]<.01 && v[1]>.05 && v[1]<.4 && v[2]>.45 && v[2]<.55 && v[3]>.6 && v[3]<.95 && v[4]>.99);
+              assert.ok(v[5]>.99 && v[6]<.95 && v[6]>.6 && v[7]>.45 && v[7]<.55 && v[8]>.05 && v[8]<.4 && v[9]<.01);
+              assert.ok(v[10]<.01 && v[11]>.45 && v[11]<.55);
               await p.close();
             }));
             await b.close();
-            console.log('PASS: both photos loaded, Madinah/Makkah/Madinah/Makkah autoplay on desktop, mobile and reduced motion');
+            console.log('PASS: gradual opacity on both fades, no dark gap, loop and reduced-motion compatibility');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
