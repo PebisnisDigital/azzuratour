@@ -6,7 +6,7 @@ class AzzuraSite {
  public static function images():array {return ['logo_image'=>'Logo website','hero_image'=>'Banner utama','about_image'=>'Foto Tentang Kami','prive_image'=>'Foto UMROH PRIVÉ'];}
  public static function defaults():array {
   $d=[];foreach(self::groups() as $g)foreach($g['fields'] as $k=>$field)$d[$k]=$field[1];
-  return $d+['logo_image'=>'','hero_image'=>'hero-azzura.webp','about_image'=>'hero-azzura.webp','prive_image'=>'hero-azzura.webp'];
+  return $d+['logo_image'=>'','hero_image'=>'hero-azzura.webp','about_image'=>'azzura-about.webp','prive_image'=>'hero-azzura.webp'];
  }
  public static function all():array {
   $d=self::defaults();

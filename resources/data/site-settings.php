@@ -52,7 +52,7 @@ return [
 ]],
 'about'=>['label'=>'Tentang Kami','fields'=>[
 'about_description'=>['Profil perusahaan','Azzura Tour & Travel berfokus pada layanan Haji, Umrah, dan perjalanan wisata religi. Kami hadir sebagai tempat calon jamaah mencari informasi dan mendiskusikan persiapan perjalanan ibadah.',1500],
-'about_caption'=>['Keterangan foto','MAKKAH · MADINAH',180],
+'about_caption'=>['Keterangan foto','DOKUMENTASI AZZURA TOUR',180],
 ]],
 'contact'=>['label'=>'Kontak & Footer','fields'=>[
 'contact_title'=>['Judul','Awali perjalanan ibadah Anda',120],
