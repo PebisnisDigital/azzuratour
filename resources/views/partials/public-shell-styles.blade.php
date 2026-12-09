@@ -100,4 +100,17 @@ html{scroll-padding-top:90px}
 ::selection{background:var(--beige);color:var(--ink)}.footer a:hover{text-underline-offset:3px}.footer .footer-ppiu{font-variant-numeric:tabular-nums}.ppiu-panel{border-radius:var(--radius-panel)}.header .nav-cta:hover{background:#E6C666}.header .nav-cta:active{background:#C9A331}
 @media(max-width:760px){.contact-dock{padding:5px 7px;background:var(--cream);border:1px solid var(--beige);border-radius:32px;gap:8px}.dock-button{box-shadow:0 2px 8px #2e2a2426}.footer{padding-bottom:115px}html{scroll-padding-bottom:90px}}
 
+
+/* Cinematic public navigation: overlay the hero, then switch to a readable dark glass surface. */
+.header.header-over-hero{margin-bottom:-85px;background:linear-gradient(180deg,rgba(31,23,17,.66),rgba(31,23,17,.30));border-bottom:1px solid rgba(230,213,184,.20);color:#fffdf8;transition:background .35s ease,border-color .35s ease,box-shadow .35s ease;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.header.header-over-hero.is-scrolled{background:rgba(46,36,28,.95);border-bottom-color:rgba(212,175,55,.28);box-shadow:0 5px 20px rgba(30,21,15,.15);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.header.header-over-hero .navlinks a{color:#fffdf8;text-shadow:0 1px 5px #16100dd9;font-weight:650}
+.header.header-over-hero .navlinks a:hover,.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}
+.header.header-over-hero .logo{background:rgba(250,244,230,.95);padding:3px 8px;border-radius:7px;width:138px;height:64px}
+.header.header-over-hero .brand-fallback{color:#fffdf8}
+.header.header-over-hero .nav-cta{text-shadow:none}
+.header.header-over-hero .menu{color:#fffdf8;background:rgba(30,23,18,.45);border-color:rgba(230,213,184,.55)}
+.header.header-over-hero a:focus-visible,.header.header-over-hero button:focus-visible{outline-color:#f6dc94}
+@media(max-width:1020px){.header.header-over-hero{margin-bottom:-71px}.header.header-over-hero .logo{width:112px;height:57px}.header.header-over-hero .navlinks{background:#30241cf5;border-bottom:1px solid #d4af3744;box-shadow:0 10px 25px #0003}.header.header-over-hero .navlinks a{color:#fffdf8}.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}}
+@media(prefers-reduced-motion:reduce){.header.header-over-hero{transition:none}}
 </style>

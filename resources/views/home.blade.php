@@ -163,6 +163,9 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 .halalove-gallery-caption span{color:var(--dark-gold);margin-right:5px}
 @media(max-width:760px){.halalove-gallery-block{padding:6px;border-radius:12px}.halalove-gallery{gap:6px}.halalove-photo{border-radius:5px}.halalove-gallery-caption{font-size:.7rem}}
 @media(prefers-reduced-motion:reduce){.halalove-photo img{transition:none}.halalove-photo:hover img{transform:none}}
+/* Reserve room for the overlaid sticky header without separating the hero photograph. */
+.header-over-hero + main .hero-stage{padding-top:calc(85px + clamp(48px,8vh,85px))}
+@media(max-width:1020px){.header-over-hero + main .hero-stage{padding-top:calc(71px + 42px)}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
