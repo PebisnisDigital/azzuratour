@@ -65,6 +65,8 @@ Route::get('/artikel/{slug}',function($slug){
 })->where('slug','[a-z0-9-]+')->name('articles.show');
 Route::get('/akses/aktivasi/{role}',fn(string $role)=>response()->view('portal.activate',['role'=>$role])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','no-referrer'))->where('role','admin|duta');
 Route::post('/akses/aktivasi/{role}',[AzzuraPortalAccounts::class,'activate'])->where('role','admin|duta')->middleware('throttle:10,1,portal-activation');
+Route::get('/akses/pemulihan-admin',fn()=>response()->view('portal.reset-admin')->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','no-referrer'));
+Route::post('/akses/pemulihan-admin',[AzzuraPortalAccounts::class,'resetPassword'])->middleware('throttle:5,1,portal-reset');
 Route::get('/admin/login',function(Request $r){if(AzzuraPortalAccounts::validSession($r))return redirect('/admin');return response()->view('admin.login',['configured'=>AzzuraPortalAccounts::configured()])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',[AzzuraPortalAccounts::class,'login'])->middleware('throttle:5,1,admin-login');
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){

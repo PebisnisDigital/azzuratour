@@ -28,6 +28,21 @@ class AzzuraPortalAccounts {
   if(!$a&&self::legacyConfigured()&&hash_equals(strtolower((string)env('AZZURA_ADMIN_EMAIL')),$email)&&hash_equals((string)env('AZZURA_ADMIN_PASSWORD'),$v['password'])){self::signIn($r);return redirect('/admin');}
   return back()->withErrors(['email'=>'Kredensial tidak valid atau akun belum diaktifkan.'])->withInput(['email'=>$v['email']]);
  }
+ public static function resetPassword(Request $r){
+  $v=$r->validate(['token'=>'required|string|regex:/^[a-f0-9]{64}$/D','email'=>'required|email|max:150','password'=>'required|string|min:12|max:72|confirmed']);
+  $email=strtolower(trim($v['email']));
+  if(strlen($v['password'])>72)throw ValidationException::withMessages(['password'=>'Password maksimal 72 byte.']);
+  DB::transaction(function()use($v,$email){
+   $invite=DB::table('portal_invitations')->where('token_hash',hash('sha256',$v['token']))->where('role','reset-admin')->whereNull('used_at')->where('expires_at','>',now())->lockForUpdate()->first();
+   if(!$invite)throw ValidationException::withMessages(['token'=>'Link pemulihan tidak valid, sudah digunakan atau kedaluwarsa.']);
+   $a=DB::table('portal_admin_accounts')->where('id',$invite->admin_id)->where('enabled',true)->lockForUpdate()->first();
+   if(!$a||$email!=='cuanify25@gmail.com'||$invite->label!=='Pemulihan Admin Teh Vini'||strtolower(trim((string)env('AZZURA_ADMIN_EMAIL')))===$email||DB::table('portal_admin_accounts')->where('email',$email)->where('id','!=',$a->id)->exists())throw ValidationException::withMessages(['email'=>'Akun tidak cocok dengan undangan pemulihan. Hubungi pengelola.']);
+   DB::table('portal_admin_accounts')->where('id',$a->id)->update(['email'=>$email,'password_hash'=>password_hash($v['password'],PASSWORD_BCRYPT),'auth_version'=>DB::raw('auth_version + 1'),'updated_at'=>now()]);
+   DB::table('portal_invitations')->where('id',$invite->id)->update(['used_at'=>now(),'updated_at'=>now()]);
+  },3);
+  $r->session()->invalidate();$r->session()->regenerateToken();
+  return response()->json(['redirect'=>'/admin/login'])->header('Cache-Control','no-store, private');
+ }
  public static function activate(Request $r,string $role){
   abort_unless(in_array($role,['admin','duta'],true),404);
   $v=$r->validate(['token'=>'required|string|regex:/^[a-f0-9]{64}$/D','name'=>'required|string|max:100','email'=>'required|email|max:150','password'=>$role==='admin'?'required|string|min:12|max:72|confirmed':'nullable','whatsapp'=>$role==='duta'?'required|string|max:24':'nullable','code'=>$role==='duta'?'nullable|string|regex:/^[a-z0-9][a-z0-9-]{2,31}$/D':'nullable','confirmed'=>'accepted']);
