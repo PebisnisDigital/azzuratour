@@ -1,8 +1,11 @@
 <?php
 // The PHP development server is the Railway staging router.
-// Serve only real files within the public image directory directly.
+// Serve only explicitly allowed public media files directly.
 if (PHP_SAPI === 'cli-server') {
     $uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
+    if ($uri === '/audio/allahu-yalamu.mp3' && is_file(__DIR__ . $uri)) {
+        return false;
+    }
     if (preg_match('~^/videos/[A-Za-z0-9_-]+\\.(?:mp4|webm|vtt)$~i', $uri) && is_file(__DIR__ . $uri)) {
         return false;
     }

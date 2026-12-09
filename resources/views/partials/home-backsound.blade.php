@@ -1,5 +1,5 @@
 <button type="button" class="dock-button home-music" id="home-music-toggle" aria-label="Putar backsound Allahu Ya'lamu" aria-pressed="false" title="Putar musik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg><span class="dock-tooltip">Musik</span></button>
-<audio id="home-backsound" preload="none" loop playsinline src="{{ asset('audio/allahu-yalamu.mp3') }}"></audio>
+<audio id="home-backsound" preload="none" loop playsinline src="/audio/allahu-yalamu.mp3"></audio>
 <style>
 .home-music{border:1px solid #b8860b;background:#faf4e6;color:#6f4e37;flex-shrink:0;cursor:pointer}.home-music[aria-pressed=true]{background:#6f4e37;color:#fffdf8}.home-music:focus-visible{outline:3px solid #b8860b;outline-offset:2px}
 #home-backsound{display:none}
