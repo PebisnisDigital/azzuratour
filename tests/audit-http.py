@@ -86,7 +86,7 @@ check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')
 def short_referral():
     for path,target in [('/audit-a','/'),('/audit-new','/'),('/r/audit-new','/'),('/audit-a/nisfu-syaban','/program/nisfu-syaban'),('/r/audit-new/nisfu-syaban','/program/nisfu-syaban')]:
         code,headers,_=call(client(),path)
-        assert code==302 and p.urlparse(headers['Location']).path==target,(path,code)
+        assert code==302 and (p.urlparse(headers['Location']).path or '/')==target,(path,code,headers.get('Location'))
         assert 'noindex' in headers.get('X-Robots-Tag','')
     return call(client(),'/program')[0]==200 and call(client(),'/no-such-affiliate')[0]==404
 check('short and legacy routes resolve current and historical codes',short_referral)
