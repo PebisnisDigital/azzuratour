@@ -141,13 +141,15 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 /* Two original photographs, with a stationary foreground and shared parallax. */
 .hero-slide{object-position:center 78%}
 .hero-slide-first{opacity:1}
-.hero-slide-second{opacity:0;animation:azzuraHeroCrossfade 6s ease-in-out 3s infinite}
-@keyframes azzuraHeroCrossfade{0%{opacity:0}13.3333%,50%{opacity:1}63.3333%,100%{opacity:0}}
+/* The first photograph stays opaque underneath the second, preventing any dark frame.
+   A 1.8-second dissolve in both directions, with a new transition every 3 seconds. */
+.hero-slide-second{opacity:0;animation:azzuraHeroCrossfade 6s cubic-bezier(.42,0,.58,1) 3s infinite;will-change:opacity}
+@keyframes azzuraHeroCrossfade{0%{opacity:0}30%,50%{opacity:1}80%,100%{opacity:0}}
 .hero-slide-first.image-unavailable + .hero-slide-second{opacity:1;animation:none}
+.hero-slide-second.image-unavailable{animation:none;opacity:0}
 @media(max-width:760px){.hero-slide{object-position:center 77%}}
-/* Keep the requested slideshow running without a moving transition for reduced-motion users. */
-@media(prefers-reduced-motion:reduce){.hero-slide-second{animation-name:azzuraHeroSwitch;animation-timing-function:steps(1,end)}}
-@keyframes azzuraHeroSwitch{0%,49.999%{opacity:1}50%,100%{opacity:0}}
+/* Keep a gentle opacity-only dissolve even with reduced motion; no spatial movement. */
+@media(prefers-reduced-motion:reduce){.hero-slide-second{will-change:auto}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
