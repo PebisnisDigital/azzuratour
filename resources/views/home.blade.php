@@ -171,6 +171,40 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 @media(max-width:1020px){.hero-landscape:after{background:linear-gradient(180deg,rgba(24,18,14,.30) 0,rgba(24,18,14,.36) 71px,rgba(24,18,14,.74) 25%,rgba(24,18,14,.67) 48%,rgba(24,18,14,.14) 78%,rgba(24,18,14,.20) 100%)}}
 
 .about-media:has(.about-portrait){width:min(100%,400px);margin-inline:auto}.about-media img.about-portrait{aspect-ratio:3/4;object-fit:contain;height:auto}
+
+/* HalaLove cinematic album: full resolution is loaded only when requested. */
+.halalove-gallery-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.halalove-gallery-extra .halalove-photo{aspect-ratio:4/3}
+.hala-expand{position:absolute;right:7px;bottom:7px;background:#2e2a247d;color:#fffdf8;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1}
+.halalove-gallery-caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px}
+.hala-open-all{font:700 .75rem system-ui;color:var(--brown);background:var(--cream);border:1px solid #b8860b66;border-radius:6px;padding:8px 11px;cursor:pointer}
+.hala-open-all[hidden]{display:none}
+.hala-lightbox:not([open]){display:none}
+.hala-lightbox{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#16110ff5;color:#fffdf8;overflow:auto;z-index:100}
+.hala-lightbox::backdrop{background:rgba(15,12,10,.88)}
+.hala-lightbox[open]{animation:halaModalIn .35s ease both}
+@keyframes halaModalIn{from{opacity:0}to{opacity:1}}
+.hala-lightbox-shell{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:clamp(12px,2.5vw,30px);max-width:1600px;margin:auto}
+.hala-lightbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hala-lightbox-head strong{display:block;font:500 clamp(1.5rem,3vw,2.3rem) Georgia,serif;color:#f0d27b}
+.hala-lightbox-head small{display:block;font-size:.72rem;letter-spacing:.12em;color:#e6d5b8}
+.hala-counter{font:600 .85rem system-ui;color:#e6d5b8;font-variant-numeric:tabular-nums}
+.hala-lightbox button:not(.hala-open-all){cursor:pointer;color:#fffdf8;border:1px solid #d4af3759;background:#ffffff10;border-radius:50%;min-width:44px;min-height:44px;font:400 30px/1 system-ui}
+.hala-lightbox button:hover{background:#d4af3733}
+.hala-lightbox button:focus-visible{outline:2px solid #f0d27b;outline-offset:3px}
+.hala-lightbox-stage{min-height:0;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:12px;align-items:center}
+.hala-lightbox-frame{height:100%;min-height:0;display:grid;place-items:center;overflow:hidden;touch-action:pan-y}
+.hala-lightbox-frame img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
+.hala-lightbox-frame img.hala-fade{animation:halaPhotoIn .48s ease both}
+@keyframes halaPhotoIn{from{opacity:.25;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+.hala-lightbox-foot{text-align:center;min-width:0}
+.hala-image-caption{font:400 .85rem/1.5 system-ui;color:#e6d5b8;margin:0 0 10px}
+.hala-thumbs{display:flex;justify-content:center;gap:7px;overflow-x:auto;padding:4px}
+.hala-lightbox .hala-thumbs button{border-radius:5px;width:clamp(38px,7vw,76px);height:clamp(40px,5vw,56px);min-width:0;min-height:0;padding:2px;flex:0 0 auto;opacity:.65}
+.hala-thumbs button[aria-current=true]{opacity:1;border:2px solid #f0d27b}
+.hala-thumbs img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
+@media(max-width:760px){.halalove-gallery-extra{gap:6px;margin-top:6px}.hala-lightbox-stage{gap:5px;grid-template-columns:44px minmax(0,1fr) 44px}.hala-lightbox-shell{gap:8px;padding:12px}.hala-image-caption{font-size:.76rem}}
+@media(prefers-reduced-motion:reduce){.hala-lightbox[open],.hala-lightbox-frame img.hala-fade{animation:none}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -198,13 +232,19 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <section class="section halalove" id="halalove" aria-labelledby="halalove-title">
 <div class="wrap halalove-grid">
 <div class="halalove-gallery-block">
-<div class="halalove-gallery" aria-label="Galeri dokumentasi HALALOVE di Makkah">
-<a class="halalove-photo halalove-photo-main" href="/images/halalove-2.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 2 (tab baru)"><img src="/images/halalove-2-800.webp" srcset="/images/halalove-2-800.webp 600w, /images/halalove-2.webp 960w" sizes="(max-width: 760px) 45vw, 26vw" width="600" height="800" loading="lazy" decoding="async" alt="Pasangan dan keluarga berfoto di depan Ka'bah"></a>
-<a class="halalove-photo" href="/images/halalove-1.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 1 (tab baru)"><img src="/images/halalove-1-800.webp" srcset="/images/halalove-1-800.webp 800w, /images/halalove-1.webp 1280w" sizes="(max-width: 760px) 42vw, 24vw" width="800" height="600" loading="lazy" decoding="async" alt="Foto pasangan dengan keluarga di Masjidil Haram"></a>
-<a class="halalove-photo" href="/images/halalove-3.webp" target="_blank" rel="noopener" aria-label="Perbesar foto HALALOVE 3 (tab baru)"><img src="/images/halalove-3-800.webp" srcset="/images/halalove-3-800.webp 800w, /images/halalove-3.webp 1280w" sizes="(max-width: 760px) 42vw, 24vw" width="800" height="600" loading="lazy" decoding="async" alt="Dokumentasi pasangan dan rombongan keluarga di depan Ka'bah"></a>
+<div class="halalove-gallery" aria-label="Galeri dokumentasi HalaLove di Makkah"><a class="halalove-photo halalove-photo-main" href="/images/halalove-2.webp" target="_blank" rel="noopener" data-hala-photo="0" aria-label="Lihat foto HalaLove 1 dari 6"><img src="/images/halalove-2-800.webp" srcset="/images/halalove-2-800.webp 600w, /images/halalove-2.webp 960w" sizes="(max-width: 760px) 45vw, 26vw" width="600" height="800" loading="lazy" decoding="async" alt="Pasangan dan keluarga berfoto di depan Ka'bah"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="/images/halalove-1.webp" target="_blank" rel="noopener" data-hala-photo="1" aria-label="Lihat foto HalaLove 2 dari 6"><img src="/images/halalove-1-800.webp" srcset="/images/halalove-1-800.webp 800w, /images/halalove-1.webp 1280w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="600" loading="lazy" decoding="async" alt="Foto pasangan dengan keluarga di Masjidil Haram"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="/images/halalove-3.webp" target="_blank" rel="noopener" data-hala-photo="2" aria-label="Lihat foto HalaLove 3 dari 6"><img src="/images/halalove-3-800.webp" srcset="/images/halalove-3-800.webp 800w, /images/halalove-3.webp 1280w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="600" loading="lazy" decoding="async" alt="Dokumentasi pasangan dan rombongan keluarga di depan Ka'bah"><span class="hala-expand" aria-hidden="true">↗</span></a></div>
+<div class="halalove-gallery-extra"><a class="halalove-photo" href="/images/halalove-4.webp" target="_blank" rel="noopener" data-hala-photo="3" aria-label="Lihat foto HalaLove 4 dari 6"><img src="/images/halalove-4-800.webp" srcset="/images/halalove-4-800.webp 800w, /images/halalove-4.webp 1600w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="600" loading="lazy" decoding="async" alt="Pasangan membawa hiasan pernikahan di depan Ka'bah bersama rombongan"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="/images/halalove-5.webp" target="_blank" rel="noopener" data-hala-photo="4" aria-label="Lihat foto HalaLove 5 dari 6"><img src="/images/halalove-5-800.webp" srcset="/images/halalove-5-800.webp 800w, /images/halalove-5.webp 1600w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="600" loading="lazy" decoding="async" alt="Pasangan dengan hiasan bunga berfoto di Masjidil Haram"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="/images/halalove-6.webp" target="_blank" rel="noopener" data-hala-photo="5" aria-label="Lihat foto HalaLove 6 dari 6"><img src="/images/halalove-6-800.webp" srcset="/images/halalove-6-800.webp 800w, /images/halalove-6.webp 1280w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="450" loading="lazy" decoding="async" alt="Foto pasangan dan rombongan di depan Ka'bah"><span class="hala-expand" aria-hidden="true">↗</span></a></div>
+<div class="halalove-gallery-caption"><span>✦</span> Dokumentasi HalaLove di Makkah <button type="button" class="hala-open-all" hidden>Lihat 6 Foto ↗</button></div>
 </div>
-<div class="halalove-gallery-caption"><span>✦</span> Dokumentasi HALALOVE di Makkah</div>
-</div>
+<dialog class="hala-lightbox" id="hala-lightbox" aria-label="Galeri foto HalaLove" aria-modal="true">
+<div class="hala-lightbox-shell"><div class="hala-lightbox-head"><div><strong>HalaLove</strong><small>by AzzuraTour</small></div><span class="hala-counter" aria-live="polite">1 / 6</span><button class="hala-close" type="button" aria-label="Tutup galeri">×</button></div>
+<div class="hala-lightbox-stage"><button type="button" class="hala-prev" aria-label="Foto sebelumnya">‹</button><div class="hala-lightbox-frame"><img id="hala-full-photo" alt=""></div><button type="button" class="hala-next" aria-label="Foto berikutnya">›</button></div>
+<div class="hala-lightbox-foot"><p class="hala-image-caption"></p><div class="hala-thumbs" aria-label="Pilih foto"><button type="button" data-hala-thumb="0" aria-label="Foto 1 dari 6"><img src="/images/halalove-2-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="1" aria-label="Foto 2 dari 6"><img src="/images/halalove-1-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="2" aria-label="Foto 3 dari 6"><img src="/images/halalove-3-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="3" aria-label="Foto 4 dari 6"><img src="/images/halalove-4-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="4" aria-label="Foto 5 dari 6"><img src="/images/halalove-5-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="5" aria-label="Foto 6 dari 6"><img src="/images/halalove-6-800.webp" alt="" loading="lazy"></button></div></div></div>
+</dialog>
 <div class="halalove-copy">
 <span class="eyebrow">Program spesial Azzura</span>
 <h2 id="halalove-title">HALALOVE <span>by AzzuraTour</span></h2>
@@ -308,4 +348,31 @@ $instagramPhotos = array_values(array_filter($instagramPhotos, function($p) {
 })();
 
 document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListener('click',function(){const id=button.getAttribute('data-youtube-id');if(!/^[A-Za-z0-9_-]{11}$/.test(id))return;const iframe=document.createElement('iframe');iframe.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0';iframe.title=button.getAttribute('aria-label')||'Video YouTube';iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allowFullscreen=true;button.parentNode.replaceChild(iframe,button);iframe.focus();}));
+</script><script>
+(function(){
+ var box=document.getElementById('hala-lightbox'),links=Array.from(document.querySelectorAll('[data-hala-photo]')),openAll=document.querySelector('.hala-open-all');
+ if(!box||typeof box.showModal!=='function'||!links.length)return;
+ var pic=box.querySelector('#hala-full-photo'),counter=box.querySelector('.hala-counter'),caption=box.querySelector('.hala-image-caption'),thumbs=Array.from(box.querySelectorAll('[data-hala-thumb]')),close=box.querySelector('.hala-close'),active=0,opener=null,oldOverflow='',request=0,touchX=0,touchY=0;
+ function show(i){
+  active=(i+links.length)%links.length;
+  var current=++request,link=links[active],alt=link.querySelector('img').alt;
+  counter.textContent=(active+1)+' / '+links.length;caption.textContent=alt;
+  thumbs.forEach(function(t,j){t.setAttribute('aria-current',String(j===active));});
+  var next=new Image();next.onload=function(){if(current!==request||!box.open)return;pic.src=next.src;pic.alt=alt;pic.classList.remove('hala-fade');void pic.offsetWidth;pic.classList.add('hala-fade');};next.onerror=function(){if(current!==request)return;pic.src=link.querySelector('img').src;pic.alt=alt;};next.src=link.href;
+ }
+ function launch(i,trigger){
+  opener=trigger;oldOverflow=document.body.style.overflow;box.showModal();document.body.style.overflow='hidden';pic.src=links[i].querySelector('img').src;pic.alt=links[i].querySelector('img').alt;show(i);close.focus();
+ }
+ links.forEach(function(link,i){link.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();launch(i,link);});});
+ if(openAll){openAll.hidden=false;openAll.addEventListener('click',function(){launch(0,openAll);});}
+ close.addEventListener('click',function(){box.close();});
+ box.querySelector('.hala-prev').addEventListener('click',function(){show(active-1);});
+ box.querySelector('.hala-next').addEventListener('click',function(){show(active+1);});
+ thumbs.forEach(function(t,i){t.addEventListener('click',function(){show(i);});});
+ box.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();show(active-1);}else if(e.key==='ArrowRight'){e.preventDefault();show(active+1);}});
+ box.addEventListener('close',function(){request++;document.body.style.overflow=oldOverflow;if(opener)opener.focus();});
+ var frame=box.querySelector('.hala-lightbox-frame');
+ frame.addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},{passive:true});
+ frame.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))show(active+(dx<0?1:-1));},{passive:true});
+})();
 </script></body></html>
