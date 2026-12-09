@@ -25,7 +25,7 @@ Route::view('/tentang-kami','public.about');
 Route::view('/kontak','public.contact');
 Route::get('/privasi-cookie',fn()=>view('public.cookies',['settings'=>AzzuraReferral::settings()]));
 Route::post('/privasi-cookie',function(Request $r){$r->validate(['choice'=>'required|in:allow,deny']);return AzzuraReferral::preference($r);});
-Route::get('/robots.txt',function(){return response(AzzuraSeo::enabled()?"User-agent: *\nDisallow: /admin\nDisallow: /duta\nDisallow: /r/\nDisallow: /konsultasi\nSitemap: ".AzzuraSeo::origin()."/sitemap.xml\n":"User-agent: *\nDisallow: /\n",200,['Content-Type'=>'text/plain; charset=UTF-8']);});
+Route::get('/robots.txt',function(){return response(AzzuraSeo::enabled()?"User-agent: *\nDisallow: /admin\nDisallow: /duta\nDisallow: /r/\nDisallow: /konsultasi\nSitemap: ".AzzuraSeo::origin()."/sitemap.xml\n":"User-agent: WhatsApp\nAllow: /$\nAllow: /images/azzura-share-v1.jpg\nDisallow: /\n\nUser-agent: facebookexternalhit\nAllow: /$\nAllow: /images/azzura-share-v1.jpg\nDisallow: /\n\nUser-agent: Facebot\nAllow: /$\nAllow: /images/azzura-share-v1.jpg\nDisallow: /\n\nUser-agent: *\nDisallow: /\n",200,['Content-Type'=>'text/plain; charset=UTF-8']);});
 Route::get('/sitemap.xml',function(){abort_unless(AzzuraSeo::enabled(),404);$xml='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';foreach(AzzuraSeo::urls() as $path)$xml.='<url><loc>'.htmlspecialchars(AzzuraSeo::origin().$path,ENT_XML1|ENT_QUOTES,'UTF-8').'</loc></url>';return response($xml.'</urlset>',200,['Content-Type'=>'application/xml; charset=UTF-8']);});
 
 Route::get('/program/{slug}', function (string $slug) {
