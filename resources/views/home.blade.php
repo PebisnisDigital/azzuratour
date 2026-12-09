@@ -141,10 +141,13 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 /* Two original photographs, with a stationary foreground and shared parallax. */
 .hero-slide{object-position:center 78%}
 .hero-slide-first{opacity:1}
-.hero-slide-second{opacity:0;transition:opacity 800ms ease-in-out}
-.hero-stage.show-second .hero-slide-second{opacity:1}
+.hero-slide-second{opacity:0;animation:azzuraHeroCrossfade 6s ease-in-out 3s infinite}
+@keyframes azzuraHeroCrossfade{0%{opacity:0}13.3333%,50%{opacity:1}63.3333%,100%{opacity:0}}
+.hero-slide-first.image-unavailable + .hero-slide-second{opacity:1;animation:none}
 @media(max-width:760px){.hero-slide{object-position:center 77%}}
-@media(prefers-reduced-motion:reduce){.hero-slide-second{transition:none}.hero-stage:not(.first-unavailable) .hero-slide-second{opacity:0}}
+/* Keep the requested slideshow running without a moving transition for reduced-motion users. */
+@media(prefers-reduced-motion:reduce){.hero-slide-second{animation-name:azzuraHeroSwitch;animation-timing-function:steps(1,end)}}
+@keyframes azzuraHeroSwitch{0%,49.999%{opacity:1}50%,100%{opacity:0}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -160,7 +163,7 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 @endphp
 @include('partials.public-header')
 <main id="main">
-<section class="hero" aria-labelledby="hero-title"><div class="hero-stage" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="low" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
+<section class="hero" aria-labelledby="hero-title"><div class="hero-stage" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="auto" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
 <section class="section programs" id="program"><div class="wrap"><div class="section-heading"><span class="eyebrow">Program perjalanan</span><h2>{{ $site['program_title'] }}</h2><p>{{ $site['program_description'] }}</p></div><div class="program-grid">
 @forelse($programs as $slug=>$p)
 @php $past=$p['departure'] < $today; $price=min($p['prices']); @endphp
@@ -260,25 +263,8 @@ $instagramPhotos = array_values(array_filter($instagramPhotos, function($p) {
  if(!stage)return;
  const photo=stage.querySelector('.hero-panorama');
  if(!photo)return;
- const slides=Array.from(stage.querySelectorAll('.hero-slide'));
  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- let ticking=false,visible=true,second=false,slideTimer=null;
- function ready(img){return img&&img.complete&&img.naturalWidth>0;}
- function setSlide(show){second=show;stage.classList.toggle('show-second',second);}
- function stopSlides(){if(slideTimer!==null){clearInterval(slideTimer);slideTimer=null;}}
- function syncSlides(){
-   stopSlides();
-   if(slides.length!==2)return;
-   const firstFailed=slides[0].complete&&!ready(slides[0]);
-   stage.classList.toggle('first-unavailable',firstFailed);
-   if(firstFailed&&ready(slides[1])){setSlide(true);return;}
-   if(reduced.matches){setSlide(false);return;}
-   if(!visible||document.hidden||!ready(slides[0])||!ready(slides[1]))return;
-   slideTimer=setInterval(()=>setSlide(!second),3000);
- }
- slides.forEach(img=>{img.addEventListener('load',syncSlides);img.addEventListener('error',syncSlides);});
- document.addEventListener('visibilitychange',syncSlides);
- syncSlides();
+ let ticking=false,visible=true;
  function render(){
    ticking=false;
    if(reduced.matches){stage.style.removeProperty('--hero-shift');stage.classList.remove('is-parallax');return;}
@@ -292,9 +278,9 @@ $instagramPhotos = array_values(array_filter($instagramPhotos, function($p) {
  function schedule(){if(!visible||ticking)return;ticking=true;window.requestAnimationFrame(render);}
  window.addEventListener('scroll',schedule,{passive:true});
  window.addEventListener('resize',schedule,{passive:true});
- if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else stage.classList.remove('is-parallax');syncSlides();});observer.observe(stage);}
- if(reduced.addEventListener)reduced.addEventListener('change',()=>{render();syncSlides();});
- else if(reduced.addListener)reduced.addListener(()=>{render();syncSlides();});
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)schedule();else stage.classList.remove('is-parallax');});observer.observe(stage);}
+ if(reduced.addEventListener)reduced.addEventListener('change',()=>{render();});
+ else if(reduced.addListener)reduced.addListener(()=>{render();});
  schedule();
 })();
 
