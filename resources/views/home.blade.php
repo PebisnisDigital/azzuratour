@@ -233,6 +233,15 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 @keyframes halaDissolveOut{from{opacity:1}to{opacity:0}}
 /* A gentle opacity-only transition also works with reduced-motion preferences. */
 @media(prefers-reduced-motion:reduce){.hala-lightbox-frame #hala-full-photo.hala-fade,.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation-duration:.85s;will-change:auto}}
+
+/* HalaLove: editorial introduction, gallery, then consultation. */
+.halalove-grid{grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start;max-width:980px}
+.halalove-copy{min-width:0;text-align:center;max-width:780px;margin:0 auto}
+.halalove-copy .halalove-description{max-width:720px;margin-left:auto;margin-right:auto}
+.halalove-cta-block{text-align:center;min-width:0}
+.halalove-cta-block .halalove-actions{justify-content:center;margin-top:0}
+.halalove-cta-block .halalove-note{max-width:720px;margin-left:auto;margin-right:auto}
+@media(max-width:760px){.halalove-grid{gap:22px}.halalove-copy{text-align:left;margin:0;max-width:100%}.halalove-copy .halalove-description{margin-bottom:0}.halalove-cta-block{text-align:left}.halalove-cta-block .halalove-actions{width:100%;display:flex}.halalove-cta-block .halalove-actions .btn{width:100%;justify-content:center;text-align:center;display:flex;align-items:center;gap:8px}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -259,6 +268,12 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 </div><div style="text-align:center;margin:25px 0"><a class="btn brown" href="/program">Lihat Semua Program →</a></div><p class="section-note">Harga dan jadwal mengacu pada brosur. Konfirmasikan ketersediaan, durasi, dan ketentuan kepada tim Azzura.</p></div></section>
 <section class="section halalove" id="halalove" aria-labelledby="halalove-title">
 <div class="wrap halalove-grid">
+<div class="halalove-copy">
+<span class="eyebrow">Program spesial Azzura</span>
+<h2 id="halalove-title">HALALOVE <span>by AzzuraTour</span></h2>
+<p class="halalove-tagline" lang="en">{{ $site['halalove_tagline'] }}</p>
+<p class="halalove-description">{{ $site['halalove_description'] }}</p>
+</div>
 <div class="halalove-gallery-block">
 <div class="halalove-gallery" aria-label="Galeri dokumentasi HalaLove di Makkah"><a class="halalove-photo halalove-photo-main" href="/images/halalove-2.webp" target="_blank" rel="noopener" data-hala-photo="0" aria-label="Lihat foto HalaLove 1 dari 7"><img src="/images/halalove-2-800.webp" srcset="/images/halalove-2-800.webp 600w, /images/halalove-2.webp 960w" sizes="(max-width: 760px) 45vw, 26vw" width="600" height="800" loading="lazy" decoding="async" alt="Pasangan dan keluarga berfoto di depan Ka'bah"><span class="hala-expand" aria-hidden="true">↗</span></a>
 <a class="halalove-photo" href="/images/halalove-1.webp" target="_blank" rel="noopener" data-hala-photo="1" aria-label="Lihat foto HalaLove 2 dari 7"><img src="/images/halalove-1-800.webp" srcset="/images/halalove-1-800.webp 800w, /images/halalove-1.webp 1280w" sizes="(max-width: 760px) 45vw, 26vw" width="800" height="600" loading="lazy" decoding="async" alt="Foto pasangan dengan keluarga di Masjidil Haram"><span class="hala-expand" aria-hidden="true">↗</span></a>
@@ -274,14 +289,11 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <div class="hala-lightbox-stage"><div class="hala-lightbox-frame"><img id="hala-previous-photo" alt="" aria-hidden="true"><img id="hala-full-photo" alt=""></div></div>
 <div class="hala-lightbox-foot"><p class="hala-image-caption"></p><div class="hala-thumbs" aria-label="Pilih foto"><button type="button" data-hala-thumb="0" aria-label="Foto 1 dari 7"><img src="/images/halalove-2-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="1" aria-label="Foto 2 dari 7"><img src="/images/halalove-1-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="2" aria-label="Foto 3 dari 7"><img src="/images/halalove-3-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="3" aria-label="Foto 4 dari 7"><img src="/images/halalove-4-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="4" aria-label="Foto 5 dari 7"><img src="/images/halalove-5-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="5" aria-label="Foto 6 dari 7"><img src="/images/halalove-6-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="6" aria-label="Foto 7 dari 7"><img src="/images/halalove-7-800.webp" alt="" loading="lazy"></button></div></div></div>
 </dialog>
-<div class="halalove-copy">
-<span class="eyebrow">Program spesial Azzura</span>
-<h2 id="halalove-title">HALALOVE <span>by AzzuraTour</span></h2>
-<p class="halalove-tagline" lang="en">{{ $site['halalove_tagline'] }}</p>
-<p class="halalove-description">{{ $site['halalove_description'] }}</p>
+<div class="halalove-cta-block">
 <div class="halalove-actions"><a class="btn brown" href="{{ AzzuraReferral::wa('Assalamu’alaikum, saya tertarik dengan program HALALOVE by AzzuraTour. Mohon informasi konsep perjalanan pernikahan Islami di Makkah, persyaratan, jadwal dan biaya.') }}" target="_blank" rel="noopener">{{ $site['halalove_cta'] }} <span aria-hidden="true">↗</span></a></div>
 <p class="halalove-note">{{ $site['halalove_note'] }}</p>
-</div></div></section>
+</div>
+</div></section>
 <section class="section prive" id="umroh-prive" aria-labelledby="prive-title">
 <div class="wrap prive-grid">
 <div class="prive-copy">
