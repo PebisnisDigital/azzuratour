@@ -1,0 +1,37 @@
+name: Live About photo audit
+on:
+  push:
+    branches: [audit/about-photo-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const { chromium }=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
+              const p=await b.newPage({viewport});
+              for(const [path,selector] of [['/','.about-media img'],['/tentang-kami','.split img']]){
+                await p.goto('https://azzuratour.up.railway.app'+path+'?about-audit='+Date.now(),{waitUntil:'domcontentloaded'});
+                const img=p.locator(selector).first();
+                await img.scrollIntoViewIfNeeded();
+                const d=await img.evaluate(async el=>{await el.decode();const r=el.getBoundingClientRect();return {src:el.currentSrc,natural:[el.naturalWidth,el.naturalHeight],size:[r.width,r.height],overflow:document.documentElement.scrollWidth>innerWidth}});
+                console.log(name,path,JSON.stringify(d));
+                assert.match(d.src,/azzura-about\.webp$/);
+                assert.deepEqual(d.natural,[960,1280]);
+                assert.ok(Math.abs(d.size[0]/d.size[1]-.75)<.01);
+                assert.equal(d.overflow,false);
+              }
+              await p.close();
+            }
+            await b.close();
+            console.log('PASS: both About placements load the original portrait without cropping or overflow');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
