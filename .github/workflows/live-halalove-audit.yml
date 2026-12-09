@@ -1,0 +1,41 @@
+name: Live HALALOVE gallery audit
+on:
+  push:
+    branches: [audit/halalove-gallery-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            for(const [name,opts] of [['desktop',{viewport:{width:1440,height:900}}],['mobile',{viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2}]]){
+              const p=await b.newPage(opts);
+              await p.goto('https://azzuratour.up.railway.app/?halalove-audit='+Date.now(),{waitUntil:'domcontentloaded'});
+              const gallery=p.locator('.halalove-gallery');
+              await gallery.scrollIntoViewIfNeeded();
+              const result=await gallery.evaluate(async el=>{
+                const imgs=[...el.querySelectorAll('img')];
+                await Promise.all(imgs.map(i=>i.decode()));
+                const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+                return {gallery:rect(el),photos:imgs.map(i=>({rect:rect(i),src:i.currentSrc,loaded:i.naturalWidth>0})),overflow:document.documentElement.scrollWidth>innerWidth,cta:!!document.querySelector('#halalove .halalove-actions a')};
+              });
+              console.log(name,JSON.stringify(result));
+              assert.equal(result.photos.length,3);
+              assert.ok(result.photos.every(i=>i.loaded && i.rect.w>60 && i.rect.h>60));
+              assert.ok(result.photos[0].rect.h>result.photos[1].rect.h*1.8);
+              assert.equal(result.overflow,false);
+              assert.ok(result.cta);
+              await p.close();
+            }
+            await b.close();
+            console.log('PASS: three images, collage layout, mobile fit, preserved CTA');
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
