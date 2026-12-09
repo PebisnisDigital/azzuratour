@@ -223,6 +223,15 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 .hala-lightbox .hala-thumbs button{width:clamp(36px,7vw,70px);height:clamp(32px,5vw,50px)}
 @media(max-width:760px){.hala-lightbox-shell{padding:6px 4px 8px;gap:6px}.hala-lightbox-head{padding:0 5px;gap:5px}.hala-lightbox-head strong{font-size:1.3rem}.hala-lightbox-head small{font-size:.58rem}.hala-lightbox-controls{gap:4px}.hala-lightbox button:not(.hala-open-all):not([data-hala-thumb]){min-width:40px;min-height:40px}.hala-counter{font-size:.75rem;white-space:nowrap}.hala-image-caption{margin:0 8px 4px;font-size:.72rem}.hala-lightbox .hala-thumbs button{width:clamp(34px,12vw,48px);height:34px}.hala-thumbs{gap:4px;justify-content:center;padding:2px}}
 @media(max-height:440px){.hala-lightbox-shell{padding:4px;gap:4px}.hala-lightbox-head small,.hala-image-caption{display:none}.hala-lightbox .hala-thumbs button{height:25px}.hala-lightbox-head strong{font-size:1.15rem}}
+
+/* Cinematic two-layer dissolve: preserve the full photo bounds while fading. */
+.hala-lightbox-frame #hala-previous-photo{opacity:0;pointer-events:none}
+.hala-lightbox-frame #hala-full-photo{opacity:1}
+.hala-lightbox-frame #hala-full-photo.hala-fade{animation:halaDissolveIn .75s cubic-bezier(.42,0,.58,1) both}
+.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation:halaDissolveOut .75s cubic-bezier(.42,0,.58,1) both}
+@keyframes halaDissolveIn{from{opacity:0}to{opacity:1}}
+@keyframes halaDissolveOut{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.hala-lightbox-frame #hala-full-photo.hala-fade,.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation:none}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -261,7 +270,7 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 </div>
 <dialog class="hala-lightbox" id="hala-lightbox" aria-label="Galeri foto HalaLove" aria-modal="true">
 <div class="hala-lightbox-shell"><div class="hala-lightbox-head"><div><strong>HalaLove</strong><small>by AzzuraTour</small></div><div class="hala-lightbox-controls"><button type="button" class="hala-prev" aria-label="Foto sebelumnya">‹</button><span class="hala-counter" aria-live="polite">1 / 7</span><button type="button" class="hala-next" aria-label="Foto berikutnya">›</button><button class="hala-close" type="button" aria-label="Tutup galeri">×</button></div></div>
-<div class="hala-lightbox-stage"><div class="hala-lightbox-frame"><img id="hala-full-photo" alt=""></div></div>
+<div class="hala-lightbox-stage"><div class="hala-lightbox-frame"><img id="hala-previous-photo" alt="" aria-hidden="true"><img id="hala-full-photo" alt=""></div></div>
 <div class="hala-lightbox-foot"><p class="hala-image-caption"></p><div class="hala-thumbs" aria-label="Pilih foto"><button type="button" data-hala-thumb="0" aria-label="Foto 1 dari 7"><img src="/images/halalove-2-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="1" aria-label="Foto 2 dari 7"><img src="/images/halalove-1-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="2" aria-label="Foto 3 dari 7"><img src="/images/halalove-3-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="3" aria-label="Foto 4 dari 7"><img src="/images/halalove-4-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="4" aria-label="Foto 5 dari 7"><img src="/images/halalove-5-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="5" aria-label="Foto 6 dari 7"><img src="/images/halalove-6-800.webp" alt="" loading="lazy"></button><button type="button" data-hala-thumb="6" aria-label="Foto 7 dari 7"><img src="/images/halalove-7-800.webp" alt="" loading="lazy"></button></div></div></div>
 </dialog>
 <div class="halalove-copy">
@@ -371,17 +380,35 @@ document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListen
 (function(){
  var box=document.getElementById('hala-lightbox'),links=Array.from(document.querySelectorAll('[data-hala-photo]')),openAll=document.querySelector('.hala-open-all');
  if(!box||typeof box.showModal!=='function'||!links.length)return;
- var pic=box.querySelector('#hala-full-photo'),counter=box.querySelector('.hala-counter'),caption=box.querySelector('.hala-image-caption'),thumbs=Array.from(box.querySelectorAll('[data-hala-thumb]')),close=box.querySelector('.hala-close'),active=0,opener=null,oldOverflow='',request=0,touchX=0,touchY=0;
- function show(i){
+ var pic=box.querySelector('#hala-full-photo'),previous=box.querySelector('#hala-previous-photo'),counter=box.querySelector('.hala-counter'),caption=box.querySelector('.hala-image-caption'),thumbs=Array.from(box.querySelectorAll('[data-hala-thumb]')),close=box.querySelector('.hala-close'),active=0,opener=null,oldOverflow='',request=0,touchX=0,touchY=0;
+ function resetFade(){
+  pic.classList.remove('hala-fade');previous.classList.remove('hala-fade-out');previous.removeAttribute('src');
+ }
+ function show(i,initial){
   active=(i+links.length)%links.length;
   var current=++request,link=links[active],alt=link.querySelector('img').alt;
   counter.textContent=(active+1)+' / '+links.length;caption.textContent=alt;
   thumbs.forEach(function(t,j){t.setAttribute('aria-current',String(j===active));});
-  var next=new Image();next.onload=function(){if(current!==request||!box.open)return;pic.src=next.src;pic.alt=alt;pic.classList.remove('hala-fade');void pic.offsetWidth;pic.classList.add('hala-fade');};next.onerror=function(){if(current!==request)return;pic.src=link.querySelector('img').src;pic.alt=alt;};next.src=link.href;
+  function apply(src){
+   if(current!==request||!box.open)return;
+   var old=pic.currentSrc||pic.getAttribute('src');
+   resetFade();
+   if(!initial&&old&&old!==src&&pic.complete&&pic.naturalWidth>0){
+    previous.src=old;pic.src=src;pic.alt=alt;
+    void pic.offsetWidth;
+    previous.classList.add('hala-fade-out');pic.classList.add('hala-fade');
+   }else{pic.src=src;pic.alt=alt;}
+  }
+  var next=new Image();next.onload=function(){
+   if(typeof next.decode==='function'){next.decode().then(function(){apply(next.src);},function(){apply(next.src);});}
+   else apply(next.src);
+  };
+  next.onerror=function(){apply(link.querySelector('img').currentSrc||link.querySelector('img').src);};next.src=link.href;
  }
  function launch(i,trigger){
-  opener=trigger;oldOverflow=document.body.style.overflow;box.showModal();document.body.style.overflow='hidden';pic.src=links[i].querySelector('img').src;pic.alt=links[i].querySelector('img').alt;show(i);close.focus();
+  opener=trigger;oldOverflow=document.body.style.overflow;resetFade();box.showModal();document.body.style.overflow='hidden';pic.src=links[i].querySelector('img').src;pic.alt=links[i].querySelector('img').alt;show(i,true);close.focus();
  }
+ previous.addEventListener('animationend',function(e){if(e.animationName==='halaDissolveOut'){previous.classList.remove('hala-fade-out');previous.removeAttribute('src');}});
  links.forEach(function(link,i){link.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();launch(i,link);});});
  if(openAll){openAll.hidden=false;openAll.addEventListener('click',function(){launch(0,openAll);});}
  close.addEventListener('click',function(){box.close();});
@@ -389,7 +416,7 @@ document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListen
  box.querySelector('.hala-next').addEventListener('click',function(){show(active+1);});
  thumbs.forEach(function(t,i){t.addEventListener('click',function(){show(i);});});
  box.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();show(active-1);}else if(e.key==='ArrowRight'){e.preventDefault();show(active+1);}});
- box.addEventListener('close',function(){request++;document.body.style.overflow=oldOverflow;if(opener)opener.focus();});
+ box.addEventListener('close',function(){request++;resetFade();document.body.style.overflow=oldOverflow;if(opener)opener.focus();});
  var frame=box.querySelector('.hala-lightbox-frame');
  frame.addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},{passive:true});
  frame.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))show(active+(dx<0?1:-1));},{passive:true});
