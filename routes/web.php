@@ -9,6 +9,7 @@ require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
 require_once base_path('app/Support/AzzuraPolicies.php');
 require_once base_path('app/Support/AzzuraDutaManual.php');
+require_once base_path('app/Support/AzzuraAffiliateCodes.php');
 require_once base_path('app/Support/AzzuraCommissionAdmin.php');
 require_once base_path('app/Support/AzzuraAffiliatePrograms.php');
 require_once base_path('app/Support/AzzuraReferral.php');
@@ -121,18 +122,12 @@ Route::redirect('/duta/login','/duta/masuk');
 Route::redirect('/duta/aktivasi','/duta/masuk');
 Route::prefix('duta')->middleware(AzzuraManualDutaGate::class)->group(function(){
  Route::get('/',function(Request $r){$account=AzzuraDutaManual::account($r);return view('duta.manual-dashboard',['account'=>$account,'balance'=>AzzuraFinance::balance((int)$account->id),'commissionPolicy'=>AzzuraFinance::policy(),'affiliatePrograms'=>AzzuraAffiliatePrograms::active(),'referralSettings'=>AzzuraReferral::settings(),'transactions'=>AzzuraCheckout::query()->where('t.affiliate_id',$account->id)->orderByDesc('t.id')->paginate(20,['*'],'transaksi'),'withdrawals'=>DB::table('commission_withdrawals')->where('affiliate_id',$account->id)->orderByDesc('id')->paginate(20,['*'],'pencairan')]);});
+ Route::post('/kode-affiliate',function(Request $r){$a=AzzuraDutaManual::account($r);abort_unless($a,403);AzzuraAffiliateCodes::change($r,(int)$a->id);return redirect('/duta#link-promosi')->with('code_success','Kode affiliate berhasil disimpan. Semua link lama tetap berlaku.');})->middleware('throttle:5,1,duta-code');
  Route::post('/withdrawals',function(Request $r){$a=AzzuraDutaManual::account($r);abort_unless($a,403);AzzuraFinance::requestWithdrawal($r,(int)$a->id);return redirect('/duta#pencairan')->with('success','Pengajuan pencairan tercatat. Admin akan memverifikasi.');})->middleware('throttle:10,1');
  Route::post('/logout',function(Request $r){$r->session()->invalidate();$r->session()->regenerateToken();return redirect('/duta/masuk');});
 });
-Route::get('/r/{code}',function(Request $r,$code){
- $a=AzzuraDutaManual::query()->where('a.code',$code)->where('a.enabled',true)->where('p.status','approved')->first();abort_unless($a,404);
- DB::table('affiliate_accounts')->where('id',$a->id)->increment('referral_opens');
- return AzzuraReferral::redirect($r,$a,'/');
-})->where('code','[a-z0-9-]{3,32}')->middleware('throttle:120,1');
-
-Route::get('/r/{code}/{slug}',function(Request $r,$code,$slug){
- $a=AzzuraAffiliatePrograms::referralAccount($code);abort_unless($a,404);
- $p=AzzuraAffiliatePrograms::program($slug);abort_unless($p,404);
- DB::table('affiliate_accounts')->where('id',$a->id)->increment('referral_opens');
- return AzzuraReferral::redirect($r,$a,'/program/'.$p->slug);
-})->where(['code'=>'[a-z0-9-]{3,32}','slug'=>'[a-z0-9-]+'])->middleware('throttle:120,1');
+// Keep legacy links and place short referral routes after every named public route.
+Route::get('/r/{code}',fn(Request $r,$code)=>AzzuraAffiliateCodes::visit($r,$code))->where('code','[a-z0-9-]{3,32}')->middleware('throttle:120,1,referral-open');
+Route::get('/r/{code}/{slug}',fn(Request $r,$code,$slug)=>AzzuraAffiliateCodes::visit($r,$code,$slug))->where(['code'=>'[a-z0-9-]{3,32}','slug'=>'[a-z0-9-]+'])->middleware('throttle:120,1,referral-open');
+Route::get('/{affiliateCode}',function(Request $r,$affiliateCode){abort_unless(AzzuraAffiliateCodes::valid($affiliateCode),404);return AzzuraAffiliateCodes::visit($r,$affiliateCode);})->where('affiliateCode','[a-z0-9][a-z0-9-]{2,31}')->middleware('throttle:120,1,referral-open');
+Route::get('/{affiliateCode}/{affiliateProgram}',function(Request $r,$affiliateCode,$affiliateProgram){abort_unless(AzzuraAffiliateCodes::valid($affiliateCode),404);return AzzuraAffiliateCodes::visit($r,$affiliateCode,$affiliateProgram);})->where(['affiliateCode'=>'[a-z0-9][a-z0-9-]{2,31}','affiliateProgram'=>'[a-z0-9-]+'])->middleware('throttle:120,1,referral-open');

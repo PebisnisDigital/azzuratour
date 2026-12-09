@@ -27,7 +27,7 @@ class AzzuraAffiliatePrograms {
   });
  }
  public static function referralAccount(string $code){
-  return AzzuraDutaManual::query()->where('a.code',$code)->where('a.enabled',true)->where('p.status','approved')->first();
+  return AzzuraAffiliateCodes::account($code);
  }
  public static function program(string $slug){return self::active()->firstWhere('slug',$slug);}
 }

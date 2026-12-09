@@ -24,7 +24,8 @@ class AzzuraDutaManual {
    $old=$id?DB::table('affiliate_accounts')->where('id',$id)->lockForUpdate()->first():null;
    abort_if($id&&!$old,404);
    $code=$v['code']??($old->code??'duta-'.Str::lower(Str::random(12)));
-   if($old&&$code!==$old->code)throw ValidationException::withMessages(['code'=>'Kode referral yang sudah diterbitkan tidak dapat diubah, agar link promosi tetap dimiliki akun yang sama.']);
+   if($old&&$code!==$old->code)throw ValidationException::withMessages(['code'=>'Kode dapat diubah oleh pemilik akun melalui dashboard Duta Baitullah.']);
+   if(!$old)AzzuraAffiliateCodes::available($code);
    if(DB::table('affiliate_accounts')->where('email',$email)->when($id,fn($q)=>$q->where('id','!=',$id))->exists())throw ValidationException::withMessages(['email'=>'Email sudah digunakan akun Duta lain.']);
    if(DB::table('affiliate_accounts')->where('code',$code)->when($id,fn($q)=>$q->where('id','!=',$id))->exists())throw ValidationException::withMessages(['code'=>'Kode affiliate sudah digunakan.']);
    $enabled=$r->boolean('enabled');
@@ -38,7 +39,8 @@ class AzzuraDutaManual {
     return $id;
    }
    $app=DB::table('affiliate_applications')->insertGetId($profile+['source'=>'Pendaftaran manual admin','status'=>$enabled?'approved':'rejected','consented_at'=>now(),'created_at'=>now()]);
-   return DB::table('affiliate_accounts')->insertGetId(['application_id'=>$app,'email'=>$email,'code'=>$code,'enabled'=>$enabled,'admin_note'=>$v['admin_note']??null,'created_at'=>now(),'updated_at'=>now()]);
+   $newId=DB::table('affiliate_accounts')->insertGetId(['application_id'=>$app,'email'=>$email,'code'=>$code,'enabled'=>$enabled,'admin_note'=>$v['admin_note']??null,'created_at'=>now(),'updated_at'=>now()]);
+   AzzuraAffiliateCodes::claim($code,(int)$newId);return $newId;
   });
  }
  public static function issue(int $id):string {
