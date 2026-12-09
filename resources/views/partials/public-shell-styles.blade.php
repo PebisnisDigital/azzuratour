@@ -119,5 +119,8 @@ html{scroll-padding-top:90px}
 .header .logo{-webkit-transform-origin:left center;transform-origin:left center;-webkit-transform:scale(1);transform:scale(1);-webkit-transition:-webkit-transform .8s ease-in-out;transition:transform .8s ease-in-out}
 .header.logo-compact .logo{-webkit-transform:scale(.64);transform:scale(.64)}
 .header.logo-intro .logo{-webkit-animation:azzuraLogoIntro .8s ease-in-out 1 both;animation:azzuraLogoIntro .8s ease-in-out 1 both;-webkit-transition:none;transition:none}
-@media(prefers-reduced-motion:reduce){.header:not(.logo-motion-opt-in) .logo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important;-webkit-transform:none!important;transform:none!important}}
+html.azzura-logo-motion-off .header .logo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important;-webkit-transform:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){html:not(.azzura-logo-motion-on) .header .logo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important;-webkit-transform:none!important;transform:none!important}}
+.logo-motion-preference{display:inline-block;background:none;border:0;padding:6px 0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.logo-motion-preference[hidden]{display:none!important}
 </style>
