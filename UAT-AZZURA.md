@@ -47,3 +47,9 @@ Tanggal:
 Keputusan: Diterima / Diterima dengan catatan / Perlu revisi
 ID temuan dan catatan:
 Persetujuan migrasi: Belum / Ya
+
+## Technical public UAT result — 9 Dec 2026
+Run 48232914712 SUCCESS: 12 public/login routes HTTP 200, 2 protected route redirects, 6 WebP assets, both WhatsApp destinations, PPIU text, homepage anchors and staging noindex/robots/sitemap protection verified. GET only. Client acceptance remains pending. https://github.com/PebisnisDigital/azzuratour/actions/runs/48232914712
+
+## Migration rehearsal
+Added separate CI workflow using isolated MySQL fixture records, encrypted temporary SQL dump, restore to azzura_restore, exact logical dump comparison, migrations, PHP platform requirements and restored public HTTP smoke. Pending result; no live backups, DNS or production write performed.

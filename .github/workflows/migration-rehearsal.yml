@@ -1,0 +1,105 @@
+name: Azzura Hostinger migration rehearsal
+on:
+  push:
+    branches: [audit/azzura-uiux-20261208]
+    paths: ['.github/workflows/migration-rehearsal.yml', 'tests/audit-restore.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: audit_only_password
+          MYSQL_DATABASE: azzura_audit
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      AZZURA_INDEX_PUBLIC: 'false'
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8080
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: azzura_audit
+      DB_USERNAME: root
+      DB_PASSWORD: audit_only_password
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      LOG_CHANNEL: stderr
+      AZZURA_ADMIN_EMAIL: audit@example.invalid
+      AZZURA_ADMIN_PASSWORD: audit-only-not-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, pdo_mysql
+          tools: composer:v2
+      - name: Lint and bootstrap
+        run: |
+          mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+          find app bootstrap database routes -name '*.php' -print0 | xargs -0 -n1 php -l
+          composer install --no-interaction --prefer-dist
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+      - name: Dependency security audit
+        run: composer audit --locked --no-dev
+      - name: Migrate isolated database
+        run: |
+          php artisan migrate --force
+          php artisan view:cache
+          php artisan route:list
+      - name: Exercise workflows
+        run: php tests/audit-isolated.php
+      - name: Concurrent financial transactions
+        run: php tests/audit-concurrent.php
+      - name: HTTP smoke tests
+        env:
+          SESSION_DRIVER: file
+          SESSION_SECURE_COOKIE: 'false'
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-http.py
+      - name: Encrypted backup and separate restore rehearsal
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$APP_ENV" = testing
+          test "$DB_DATABASE" = azzura_audit
+          test "$DB_HOST" = 127.0.0.1
+          tempdir=$(mktemp -d)
+          trap 'rm -rf "$tempdir"' EXIT
+          openssl rand -base64 48 > "$tempdir/key"
+          dump() {
+            docker exec -e MYSQL_PWD="$DB_PASSWORD" "$MYSQL_CONTAINER" mysqldump -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --column-statistics=0 --skip-comments --skip-dump-date --order-by-primary --default-character-set=utf8mb4 "$1"
+          }
+          dump azzura_audit > "$tempdir/source.sql"
+          test -s "$tempdir/source.sql"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -in "$tempdir/source.sql" -out "$tempdir/backup.enc" -pass file:"$tempdir/key"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$tempdir/backup.enc" -out "$tempdir/restored.sql" -pass file:"$tempdir/key"
+          cmp "$tempdir/source.sql" "$tempdir/restored.sql"
+          docker exec -e MYSQL_PWD="$DB_PASSWORD" "$MYSQL_CONTAINER" mysql -uroot -e 'CREATE DATABASE azzura_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          docker exec -i -e MYSQL_PWD="$DB_PASSWORD" "$MYSQL_CONTAINER" mysql -uroot azzura_restore < "$tempdir/restored.sql"
+          dump azzura_restore > "$tempdir/compare.sql"
+          cmp "$tempdir/source.sql" "$tempdir/compare.sql"
+          echo "RESTORE_PASS identical logical database dump before and after restore"
+          DB_DATABASE=azzura_restore php artisan migrate --force
+          DB_DATABASE=azzura_restore php artisan view:cache
+          composer check-platform-reqs --no-dev
+          echo "RESTORE_PASS migrations and PHP platform requirements"
+          DB_DATABASE=azzura_restore SESSION_DRIVER=file SESSION_SECURE_COOKIE=false php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-restore-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true; rm -rf "$tempdir"' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          DB_DATABASE=azzura_restore python3 tests/audit-restore.py

@@ -22,3 +22,10 @@
 ## SEO cutover verification
 - Keep staging AZZURA_INDEX_PUBLIC=false. The audit runs simulated production with APP_URL=https://azzuratour.com only against isolated test data. Never index staging to test SEO.
 - Verify final sitemap URLs return 200 and their canonical and robots metadata agree. Check social previews and submit sitemap via client-owned Google Search Console after domain ownership verification. Inspect actual mobile performance and indexing after launch. Do not promise rankings.
+
+## Migration rehearsal and go/no-go
+- CI rehearsal uses isolated synthetic records only; a successful result is not evidence of an actual Railway backup or Hostinger compatibility.
+- Preserve the existing stable APP_KEY securely for data that depends on encryption; plan any rotation separately. Never share keys in chat or Git. Confirm exact source and target database versions/collation, PHP extensions and composer platform requirements on Hostinger.
+- Freeze operational writes during final export/cutover; confirm restored counts, financial balances, media, links and policies. Keep one writable system only; rollback must reconcile any writes since cutover before switching back.
+- CMS acceptance: public package CRUD is not currently implemented; client must confirm article-only CMS scope or approve a separate revision. Do not claim automatic Instagram sync or real payment integration.
+- Actual encrypted production backup and restore verification, client UAT sign-off, Hostinger access/configuration, and approved DNS change are still go/no-go gates.
