@@ -39,7 +39,7 @@ class AzzuraWebAnalytics {
   if($choice==='deny'){
    $id=self::visitor($r);
    if($id)DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>'privasi','source'=>'langsung','seen_at'=>now('UTC'),'revoked_at'=>now('UTC')]],['visitor'],['revoked_at']);
-   return $response->withoutCookie(self::VISITOR);
+   return $response->cookie(self::VISITOR,'',-2628000,'/',null,$r->isSecure(),true,false,'lax');
   }
   $token=$r->cookie(self::VISITOR);
   if(!is_string($token)||!Str::isUuid($token)||DB::table('web_analytics_visitors')->where('visitor',hash_hmac('sha256',$token,(string)config('app.key')))->whereNotNull('revoked_at')->exists())$token=(string)Str::uuid();
