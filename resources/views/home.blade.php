@@ -225,13 +225,14 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 @media(max-height:440px){.hala-lightbox-shell{padding:4px;gap:4px}.hala-lightbox-head small,.hala-image-caption{display:none}.hala-lightbox .hala-thumbs button{height:25px}.hala-lightbox-head strong{font-size:1.15rem}}
 
 /* Cinematic two-layer dissolve: preserve the full photo bounds while fading. */
-.hala-lightbox-frame #hala-previous-photo{opacity:0;pointer-events:none}
-.hala-lightbox-frame #hala-full-photo{opacity:1}
-.hala-lightbox-frame #hala-full-photo.hala-fade{animation:halaDissolveIn .75s cubic-bezier(.42,0,.58,1) both}
-.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation:halaDissolveOut .75s cubic-bezier(.42,0,.58,1) both}
+.hala-lightbox-frame #hala-previous-photo{opacity:0;pointer-events:none;z-index:0}
+.hala-lightbox-frame #hala-full-photo{opacity:1;z-index:1}
+.hala-lightbox-frame #hala-full-photo.hala-fade{animation:halaDissolveIn 1.25s cubic-bezier(.42,0,.58,1) both;will-change:opacity}
+.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation:halaDissolveOut 1.25s cubic-bezier(.42,0,.58,1) both;will-change:opacity}
 @keyframes halaDissolveIn{from{opacity:0}to{opacity:1}}
 @keyframes halaDissolveOut{from{opacity:1}to{opacity:0}}
-@media(prefers-reduced-motion:reduce){.hala-lightbox-frame #hala-full-photo.hala-fade,.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation:none}}
+/* A gentle opacity-only transition also works with reduced-motion preferences. */
+@media(prefers-reduced-motion:reduce){.hala-lightbox-frame #hala-full-photo.hala-fade,.hala-lightbox-frame #hala-previous-photo.hala-fade-out{animation-duration:.85s;will-change:auto}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -393,9 +394,9 @@ document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListen
    if(current!==request||!box.open)return;
    var old=pic.currentSrc||pic.getAttribute('src');
    resetFade();
-   if(!initial&&old&&old!==src&&pic.complete&&pic.naturalWidth>0){
+   if(!initial&&old&&old!==src){
     previous.src=old;pic.src=src;pic.alt=alt;
-    void pic.offsetWidth;
+    void previous.offsetWidth;void pic.offsetWidth;
     previous.classList.add('hala-fade-out');pic.classList.add('hala-fade');
    }else{pic.src=src;pic.alt=alt;}
   }
