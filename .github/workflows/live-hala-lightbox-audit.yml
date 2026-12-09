@@ -1,4 +1,4 @@
-name: Verify uncropped HalaLove fullscreen photos
+name: Verify HalaLove photo crossfade
 on:
   push:
     branches: [audit/halalove-lightbox-20261209]
@@ -16,34 +16,37 @@ jobs:
           const assert=require('node:assert/strict');
           (async()=>{
             const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
-            await Promise.all([['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}],['small',{width:360,height:640}],['landscape',{width:844,height:390}]].map(async ([name,viewport])=>{
-              const p=await b.newPage({viewport,hasTouch:name!=='desktop'});
-              await p.goto('https://azzuratour.up.railway.app/?hala-fit-audit='+Date.now(),{waitUntil:'domcontentloaded'});
+            await Promise.all([['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]].map(async ([name,viewport])=>{
+              const p=await b.newPage({viewport,hasTouch:name==='mobile'});
+              await p.goto('https://azzuratour.up.railway.app/?hala-fade-audit='+Date.now(),{waitUntil:'domcontentloaded'});
               await p.locator('[data-hala-photo="0"]').click();
-              const results=[];
-              for(let index=0;index<7;index++){
-                await p.locator('[data-hala-thumb="'+index+'"]').click();
-                const n=[2,1,3,4,5,6,7][index];
-                await p.waitForFunction(n=>{const i=document.querySelector('#hala-full-photo');return i.src.endsWith('/halalove-'+n+'.webp')&&i.complete&&i.naturalWidth>0},n);
-                const result=await p.locator('#hala-full-photo').evaluate(i=>{
-                  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
-                  const image=rect(i),frame=rect(i.parentElement),dialog=rect(i.closest('dialog'));
-                  const ratio=Math.min(image.w/i.naturalWidth,image.h/i.naturalHeight),painted=[i.naturalWidth*ratio,i.naturalHeight*ratio];
-                  return {natural:[i.naturalWidth,i.naturalHeight],image,frame,dialog,painted,fit:getComputedStyle(i).objectFit,visible: i.getBoundingClientRect().bottom<=frame.bottom+1&&image.y>=frame.y-1&&image.x>=frame.x-1&&image.right<=frame.right+1,viewport:[innerWidth,innerHeight],dialogOverflow:i.closest('dialog').scrollHeight>i.closest('dialog').clientHeight+1};
-                });
-                assert.equal(result.fit,'contain');assert.ok(result.visible,JSON.stringify(result));
-                assert.ok(result.frame.bottom<=result.dialog.bottom+1 && result.frame.y>=result.dialog.y-1);
-                assert.ok(result.frame.w>=viewport.width-34);
-                assert.equal(result.dialogOverflow,false);
-                assert.ok(Math.abs(result.image.h-result.frame.h)<1 && Math.abs(result.image.w-result.frame.w)<1);
-                results.push({n,original:result.natural,painted:result.painted.map(Math.round),frame:[result.frame.w,result.frame.h].map(Math.round)});
-              }
-              await p.locator('.hala-next').click();assert.equal(await p.locator('.hala-counter').textContent(),'1 / 7');
-              await p.locator('.hala-prev').click();assert.equal(await p.locator('.hala-counter').textContent(),'7 / 7');
+              await p.waitForFunction(()=>{const i=document.querySelector('#hala-full-photo');return i.src.endsWith('/halalove-2.webp')&&i.complete&&i.naturalWidth>0});
+              await p.locator('.hala-next').click();
+              await p.waitForFunction(()=>document.querySelector('#hala-full-photo').classList.contains('hala-fade'));
+              const samples=await p.locator('#hala-full-photo').evaluate(i=>{
+                const old=document.querySelector('#hala-previous-photo');
+                const a=i.getAnimations()[0],b=old.getAnimations()[0];
+                a.pause();b.pause();
+                const samples=[0,375,740].map(t=>{a.currentTime=t;b.currentTime=t;return [t,Number(getComputedStyle(i).opacity),Number(getComputedStyle(old).opacity)]});
+                const r=i.getBoundingClientRect(),f=i.parentElement.getBoundingClientRect();
+                const result={samples,old:old.src,new:i.src,fit:getComputedStyle(i).objectFit,frame:[f.width,f.height],image:[r.width,r.height],duration:a.effect.getTiming().duration};
+                a.play();b.play();return result;
+              });
+              console.log(name,JSON.stringify(samples));
+              assert.match(samples.old,/halalove-2.webp$/);assert.match(samples.new,/halalove-1.webp$/);
+              assert.equal(samples.duration,750);assert.equal(samples.fit,'contain');
+              assert.deepEqual(samples.frame,samples.image);
+              assert.ok(samples.samples[0][1]<.01&&samples.samples[0][2]>.99);
+              assert.ok(Math.abs(samples.samples[1][1]-.5)<.03&&Math.abs(samples.samples[1][2]-.5)<.03);
+              assert.ok(samples.samples[2][1]>.98&&samples.samples[2][2]<.02);
+              await p.locator('[data-hala-thumb="6"]').click();
+              await p.waitForFunction(()=>document.querySelector('#hala-full-photo').src.endsWith('/halalove-7.webp'));
+              await p.locator('.hala-next').click();
+              await p.waitForFunction(()=>document.querySelector('#hala-full-photo').src.endsWith('/halalove-2.webp'));
               await p.locator('.hala-close').click();await p.waitForFunction(()=>document.body.style.overflow==='');
-              console.log(name,'PASS',JSON.stringify(results));
+              console.log(name,'PASS crossfade, uncropped frame, loop, closing');
               await p.close();
             }));
-            await b.close();console.log('PASS: all seven full images fit in four viewport sizes without clipping');
+            await b.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
