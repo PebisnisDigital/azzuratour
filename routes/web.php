@@ -128,3 +128,5 @@ Route::get('/r/{code}/{slug}',function(Request $r,$code,$slug){
  DB::table('affiliate_accounts')->where('id',$a->id)->increment('referral_opens');
  return AzzuraReferral::redirect($r,$a,'/program/'.$p->slug);
 })->where(['code'=>'[a-z0-9-]{3,32}','slug'=>'[a-z0-9-]+'])->middleware('throttle:120,1');
+
+require __DIR__.'/demo.php';

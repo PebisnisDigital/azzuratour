@@ -96,6 +96,22 @@ jobs:
           trap 'kill "$server_pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
           python3 tests/audit-seo.py production
+      - name: Test synthetic client preview separately
+        env:
+          SESSION_DRIVER: file
+          SESSION_SECURE_COOKIE: 'false'
+          AZZURA_DEMO_ENABLED: 'true'
+          AZZURA_DEMO_UNTIL: '2099-01-01T00:00:00Z'
+          AZZURA_DEMO_ADMIN_EMAIL: admin@example.invalid
+          AZZURA_DEMO_DUTA_EMAIL: duta@example.invalid
+        run: |
+          export AZZURA_DEMO_ADMIN_HASH="$(php -r 'echo password_hash("Audit-demo-only-2026!",PASSWORD_DEFAULT);')"
+          export AZZURA_DEMO_DUTA_HASH="$AZZURA_DEMO_ADMIN_HASH"
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-demo.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-demo.py
       - name: Upload visual audit evidence
         if: always()
         uses: actions/upload-artifact@v4

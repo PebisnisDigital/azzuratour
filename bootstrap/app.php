@@ -9,7 +9,7 @@ class AzzuraResponseHeaders {
   if(!$response->headers->has('Referrer-Policy'))$response->headers->set('Referrer-Policy','strict-origin-when-cross-origin');
   $response->headers->set('X-Frame-Options','SAMEORIGIN');
   if($request->is('admin','admin/*','duta','duta/*')){$response->headers->set('Cache-Control','no-store, private');$response->headers->set('Referrer-Policy','no-referrer');}
-  if(!filter_var(env('AZZURA_INDEX_PUBLIC',false),FILTER_VALIDATE_BOOLEAN)||$request->is('admin','admin/*','duta','duta/*','r/*','konsultasi'))$response->headers->set('X-Robots-Tag','noindex, nofollow');
+  if(!filter_var(env('AZZURA_INDEX_PUBLIC',false),FILTER_VALIDATE_BOOLEAN)||$request->is('admin','admin/*','duta','duta/*','r/*','konsultasi','demo','demo/*'))$response->headers->set('X-Robots-Tag','noindex, nofollow');
   return $response;
  }
 }
