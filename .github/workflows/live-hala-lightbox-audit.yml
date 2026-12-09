@@ -51,6 +51,7 @@ jobs:
               console.log(name,JSON.stringify(layout));
               assert.ok(layout.frameWidth>200&&layout.frameHeight>200);assert.equal(layout.overflow,false);
               await p.locator('.hala-close').click();assert.equal(await box.evaluate(x=>x.open),false);
+              await p.waitForFunction(()=>document.body.style.overflow==='');
               assert.equal(await p.evaluate(()=>document.body.style.overflow),'');
               assert.equal(await p.evaluate(()=>document.activeElement.dataset.halaPhoto),'0');
               console.log(name,'PASS: all six photos, popup, navigation, thumbnails, closing and focus restoration');
