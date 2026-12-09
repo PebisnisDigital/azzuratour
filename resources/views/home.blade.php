@@ -242,6 +242,23 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 .halalove-cta-block .halalove-actions{justify-content:center;margin-top:0}
 .halalove-cta-block .halalove-note{max-width:720px;margin-left:auto;margin-right:auto}
 @media(max-width:760px){.halalove-grid{gap:22px}.halalove-copy{text-align:left;margin:0;max-width:100%}.halalove-copy .halalove-description{margin-bottom:0}.halalove-cta-block{text-align:left}.halalove-cta-block .halalove-actions{width:100%;display:flex}.halalove-cta-block .halalove-actions .btn{width:100%;justify-content:center;text-align:center;display:flex;align-items:center;gap:8px}}
+/* Portrait phones: retain every person in the original 4:3 group photographs. */
+@media(max-width:760px) and (orientation:portrait){
+ .header-over-hero + main .hero-stage.hero-group-photo{min-height:100vh;min-height:100svh;padding-top:96px;padding-bottom:calc(75vw + 70px)}
+ .hero-group-photo .hero-landscape{background:linear-gradient(180deg,#211810 0%,#3b2a1f 58%,#3b2a1f 100%)}
+ .hero-group-photo .hero-slide{top:auto;bottom:56px;left:0;width:100%;height:75vw;object-fit:contain;object-position:center;filter:brightness(.98) saturate(.96)}
+ .hero-group-photo .hero-landscape:after{inset:auto 0 56px;height:75vw;background:linear-gradient(180deg,#3b2a1f 0%,#3b2a1f00 12%);pointer-events:none;transform:translate3d(0,var(--hero-shift,0px),0)}
+ .hero-group-photo .hero-kicker{margin-bottom:14px}
+ .hero-group-photo h1{font-size:clamp(2rem,8.8vw,3.2rem);line-height:1.1}
+ .hero-group-photo .hero-intro p{font-size:clamp(.9rem,3.7vw,1rem);line-height:1.5;margin:12px auto 16px}
+ .hero-group-photo .actions{gap:8px}
+ .hero-group-photo .actions .btn{padding:10px 12px}
+ .hero-group-photo .scroll-cue{bottom:7px}
+ .hero-group-photo .hero-caption{left:12px;right:auto;bottom:8px;max-width:37%;padding:0;background:transparent;font-size:.62rem;line-height:1.4}
+}
+@media(max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:reduce){
+ .hero-group-photo .hero-landscape:after{transform:none}
+}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -257,7 +274,7 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 @endphp
 @include('partials.public-header')
 <main id="main">
-<section class="hero" aria-labelledby="hero-title"><div class="hero-stage" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="auto" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
+<section class="hero" aria-labelledby="hero-title"><div class="hero-stage{{ $hasJamaahHero ? ' hero-group-photo' : '' }}" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="auto" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
 <section class="section programs" id="program"><div class="wrap"><div class="section-heading"><span class="eyebrow">Program perjalanan</span><h2>{{ $site['program_title'] }}</h2><p>{{ $site['program_description'] }}</p></div><div class="program-grid">
 @forelse($programs as $slug=>$p)
 @php $past=$p['departure'] < $today; $price=min($p['prices']); @endphp
@@ -374,7 +391,8 @@ $instagramPhotos = array_values(array_filter($instagramPhotos, function($p) {
    if(reduced.matches){stage.style.removeProperty('--hero-shift');stage.classList.remove('is-parallax');return;}
    const rect=stage.getBoundingClientRect();
    if(rect.bottom<=0||rect.top>=window.innerHeight)return;
-   const maxShift=rect.height*.055;
+   const portraitGroup=stage.classList.contains('hero-group-photo')&&window.matchMedia('(max-width:760px) and (orientation:portrait)').matches;
+   const maxShift=portraitGroup?12:rect.height*.055;
    const shift=Math.min(maxShift,Math.max(0,-rect.top*.20));
    stage.style.setProperty('--hero-shift',shift.toFixed(2)+'px');
    stage.classList.add('is-parallax');
