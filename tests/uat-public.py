@@ -1,6 +1,6 @@
 """Public staging smoke test; GET only, never follow external links or submit forms."""
 import urllib.request as u, urllib.error, urllib.parse as p, json, html.parser
-BASE="https://azzuratour-web-staging.up.railway.app"
+BASE="https://azzuratour.up.railway.app"
 class NoRedirect(u.HTTPRedirectHandler):
     def redirect_request(self,*args,**kw): return None
 client=u.build_opener(NoRedirect())
@@ -40,4 +40,6 @@ assert get("/sitemap.xml")[0]==404
 for name in ["hero-azzura.webp","nisfu-syaban.webp","itikaf-tanah-suci.webp","nisfu-syaban-640.webp","itikaf-tanah-suci-640.webp","garuda-november-640.webp"]:
     status,h,b=get("/images/"+name);assert status==200 and b[:4]==b"RIFF" and b[8:12]==b"WEBP",name
     print("UAT_IMAGE_PASS",name,len(b),flush=True)
+assert Page(get("/")[2].decode()).meta.get("robots")=="noindex,nofollow"
+assert b'href="https://azzuratour.up.railway.app/"' in get("/")[2]
 print("UAT_PUBLIC_SMOKE_PASS",flush=True)

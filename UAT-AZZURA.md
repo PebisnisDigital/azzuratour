@@ -1,7 +1,7 @@
 # UAT — Azzura Tour & Travel
 Tanggal pembukaan UAT: 9 Desember 2026 (WIB)
 Release kandidat staging: bdc12b9f2ab5f623bd01aea0e829e7a7d2a3f0e7
-URL: https://azzuratour-web-staging.up.railway.app/
+URL: https://azzuratour.up.railway.app/
 Status: **Menunggu penerimaan klien.** Deployment Railway SUCCESS; bukan persetujuan produksi.
 Bukti otomatis sebelumnya: https://github.com/PebisnisDigital/azzuratour/actions/runs/48216474815 (35 skenario sistem, 81 kombinasi responsive, 10 lebar desktop tambahan, CTA, gambar, SEO staging dan simulasi produksi lulus).
 
@@ -53,3 +53,6 @@ Run 48232914712 SUCCESS: 12 public/login routes HTTP 200, 2 protected route redi
 
 ## Migration rehearsal
 Added separate CI workflow using isolated MySQL fixture records, encrypted temporary SQL dump, restore to azzura_restore, exact logical dump comparison, migrations, PHP platform requirements and restored public HTTP smoke. Pending result; no live backups, DNS or production write performed.
+
+## Staging domain rename
+Railway service domain renamed to azzuratour.up.railway.app on 9 Dec 2026. APP_URL updated and indexing remains disabled. Previous hostname is replaced, not an alias. Reverify public routes and canonical on new host; existing old-host links require replacement. No production migration or DNS cutover.
