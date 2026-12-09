@@ -21,7 +21,7 @@ const assert=require('node:assert/strict');
  await admin.locator('select[name=provider]').selectOption('ga4');await admin.locator('input[name=tag_id]').fill('G-AUDIT12345');await admin.locator('#tracking-settings button').click();await admin.waitForURL('**/admin/analytics#tracking-settings');
  let requests=0;await guest.route('https://www.googletagmanager.com/**',r=>{requests++;return r.fulfill({body:'',contentType:'application/javascript'})});await guest.goto(base+'/');await guest.waitForTimeout(500);assert.equal(requests,1);
  let deniedRequests=0;await denied.route('https://www.googletagmanager.com/**',r=>{deniedRequests++;return r.fulfill({body:''})});await denied.reload();await denied.waitForTimeout(500);assert.equal(deniedRequests,0);
- await guest.goto(base+'/privasi-cookie');await guest.locator('form[action="/analytics/consent"] button[value=deny]').click();await guest.waitForTimeout(500);assert.equal((await stats()).active,0);
+ await guest.goto(base+'/privasi-cookie');await guest.locator('form[action="/analytics/consent"] button[value=deny]').click();await guest.waitForTimeout(500);const withdrawn=await stats();console.log('withdrawn',JSON.stringify({active:withdrawn.active,pages:withdrawn.pages}));assert.equal(withdrawn.active,0);
  assert.equal(errors.length,0,errors.join(';'));
  console.log('PASS consent, denial, protected data, real database counts, source, gallery, WhatsApp, dashboard, GA configuration, withdrawal');
  await b.close();

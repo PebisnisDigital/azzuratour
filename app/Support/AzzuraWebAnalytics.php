@@ -38,12 +38,12 @@ class AzzuraWebAnalytics {
   $response=redirect()->to($path)->header('Cache-Control','no-store, private')->cookie(self::PREF,$choice,365*1440,'/',null,$r->isSecure(),true,false,'lax');
   if($choice==='deny'){
    $id=self::visitor($r);
-   if($id)DB::table('web_analytics_visitors')->where('visitor',$id)->delete();
+   if($id)DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>'privasi','source'=>'langsung','seen_at'=>now('UTC'),'revoked_at'=>now('UTC')]],['visitor'],['revoked_at']);
    return $response->withoutCookie(self::VISITOR);
   }
   $token=$r->cookie(self::VISITOR);
-  if(!is_string($token)||!Str::isUuid($token))$token=(string)Str::uuid();
-  return $response->cookie(self::VISITOR,$token,180*1440,'/',null,$r->isSecure(),true,false,'lax');
+  if(!is_string($token)||!Str::isUuid($token)||DB::table('web_analytics_visitors')->where('visitor',hash_hmac('sha256',$token,(string)config('app.key')))->whereNotNull('revoked_at')->exists())$token=(string)Str::uuid();
+  return $response->cookie(self::VISITOR,$token,365*1440,'/',null,$r->isSecure(),true,false,'lax');
  }
  private static function visitor(Request $r):?string{
   $token=$r->cookie(self::VISITOR);
@@ -54,15 +54,21 @@ class AzzuraWebAnalytics {
   if(!$s->enabled||!self::allowed($r)||!$id)return response()->noContent();
   $v=$r->validate(['event'=>'required|in:'.implode(',',self::EVENTS),'page'=>'required|in:'.implode(',',self::PAGES),'source'=>'required|in:'.implode(',',self::SOURCES),'key'=>'required|uuid']);
   $now=now('UTC');$source=$v['source'];
-  DB::table('web_analytics_visitors')->upsert([['visitor'=>$id,'page'=>$v['page'],'source'=>$source,'seen_at'=>$now]],['visitor'],['page','source','seen_at']);
-  if($v['event']!=='heartbeat')DB::table('web_analytics_events')->insertOrIgnore(['visitor'=>$id,'event_key'=>$v['key'],'event'=>$v['event'],'page'=>$v['page'],'source'=>$source,'created_at'=>$now]);
+  DB::transaction(function()use($id,$v,$now,$source){
+   DB::table('web_analytics_visitors')->insertOrIgnore(['visitor'=>$id,'page'=>$v['page'],'source'=>$source,'seen_at'=>$now,'revoked_at'=>null]);
+   $row=DB::table('web_analytics_visitors')->where('visitor',$id)->lockForUpdate()->first();
+   if(!$row||$row->revoked_at)return;
+   DB::table('web_analytics_visitors')->where('visitor',$id)->update(['page'=>$v['page'],'source'=>$source,'seen_at'=>$now]);
+   if($v['event']!=='heartbeat')DB::table('web_analytics_events')->insertOrIgnore(['visitor'=>$id,'event_key'=>$v['key'],'event'=>$v['event'],'page'=>$v['page'],'source'=>$source,'created_at'=>$now]);
+  });
   try{self::prune();}catch(\Throwable $e){report($e);}
   return response()->noContent();
  }
  private static function prune():void{
   if(Cache::add('azzura_analytics_prune_v1',1,86400)){
    DB::table('web_analytics_events')->where('created_at','<',now('UTC')->subDays(90))->delete();
-   DB::table('web_analytics_visitors')->where('seen_at','<',now('UTC')->subDays(1))->delete();
+   DB::table('web_analytics_visitors')->whereNull('revoked_at')->where('seen_at','<',now('UTC')->subDays(1))->delete();
+   DB::table('web_analytics_visitors')->where('revoked_at','<',now('UTC')->subDays(365))->delete();
   }
  }
  public static function save(Request $r):void{
@@ -75,7 +81,7 @@ class AzzuraWebAnalytics {
   $days=in_array($days,[1,7,30,90],true)?$days:7;
   try{self::prune();}catch(\Throwable $e){report($e);}
   $now=now('UTC');$today=$now->copy()->setTimezone('Asia/Jakarta')->startOfDay()->utc();$from=$today->copy()->subDays($days-1);
-  $active=DB::table('web_analytics_visitors')->where('seen_at','>=',$now->copy()->subSeconds(75));
+  $active=DB::table('web_analytics_visitors')->whereNull('revoked_at')->where('seen_at','>=',$now->copy()->subSeconds(75));
   $todayEvents=DB::table('web_analytics_events')->where('created_at','>=',$today);
   $period=DB::table('web_analytics_events')->where('created_at','>=',$from);
   $todayViews=(clone $todayEvents)->where('event','page_view');
