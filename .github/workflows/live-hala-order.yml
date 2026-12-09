@@ -1,0 +1,35 @@
+name: Verify HalaLove layout order
+on:
+  push:
+    branches: [audit/halalove-reorder-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}],['small',{width:360,height:640}]]){
+              const p=await b.newPage({viewport});
+              await p.goto('https://azzuratour.up.railway.app/?hala-order='+Date.now(),{waitUntil:'domcontentloaded'});
+              if(await p.locator('.azzura-consent button[value=deny]').count()) await p.locator('.azzura-consent button[value=deny]').click();
+              const d=await p.locator('#halalove').evaluate(el=>{
+                const rect=q=>{const r=el.querySelector(q).getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width}};
+                return {intro:rect('.halalove-copy'),gallery:rect('.halalove-gallery-block'),cta:rect('.halalove-cta-block'),button:rect('.halalove-actions .btn'),photos:el.querySelectorAll('[data-hala-photo]').length,overflow:document.documentElement.scrollWidth>innerWidth};
+              });
+              console.log(name,JSON.stringify(d));assert.equal(d.photos,7);assert.ok(d.intro.bottom<d.gallery.top);assert.ok(d.gallery.bottom<d.cta.top);assert.equal(d.overflow,false);
+              if(name!=='desktop')assert.ok(Math.abs(d.cta.width-d.button.width)<2);
+              await p.locator('[data-hala-photo="0"]').click();assert.ok(await p.locator('#hala-lightbox').evaluate(e=>e.open));await p.locator('.hala-next').click();assert.equal(await p.locator('.hala-counter').textContent(),'2 / 7');await p.locator('.hala-close').click();
+              console.log(name,'PASS text above gallery, CTA below, popup retained');
+              await p.close();
+            }
+            await b.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
