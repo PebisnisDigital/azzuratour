@@ -1,0 +1,18 @@
+name: Verify live homepage music
+on:
+  push:
+    branches: [audit/home-audio-live-20261210]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const base='https://azzuratour.up.railway.app';const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await p.goto(base+'/?audio-audit='+Date.now(),{waitUntil:'domcontentloaded'});const a=p.locator('#home-backsound');assert.equal(await a.count(),1);assert.ok(await a.evaluate(e=>e.paused));await p.waitForFunction(()=>{const a=document.querySelector('#home-backsound');return !a.paused&&a.currentTime>0.1},{},{timeout:20000});await p.waitForTimeout(1800);const d=await a.evaluate(e=>({duration:e.duration,volume:e.volume,time:e.currentTime,loop:e.loop,error:e.error}));console.log('AUDIO',JSON.stringify(d));assert.ok(d.duration>63&&d.duration<66&&d.volume>.24&&d.volume<.26&&d.loop&&!d.error);await p.locator('#home-music-toggle').click();assert.ok(await a.evaluate(e=>e.paused));await p.locator('#home-music-toggle').click();await p.waitForFunction(()=>!document.querySelector('#home-backsound').paused);await p.goto(base+'/program');assert.equal(await p.locator('#home-backsound').count(),0);await b.close();
+          const c=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox','--autoplay-policy=document-user-activation-required']});const q=await c.newPage({viewport:{width:390,height:844},hasTouch:true});await q.goto(base+'/?audio-manual='+Date.now(),{waitUntil:'domcontentloaded'});await q.waitForTimeout(5000);await q.locator('#home-music-toggle').click();await q.waitForFunction(()=>{const a=document.querySelector('#home-backsound');return !a.paused&&a.currentTime>.1});console.log('PASS manual playback fallback, autoplay with permission, loop, volume, toggle, homepage-only');await c.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
