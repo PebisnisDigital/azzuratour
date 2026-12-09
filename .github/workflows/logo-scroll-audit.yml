@@ -1,0 +1,25 @@
+name: Verify scroll responsive logo
+on:
+  push:
+    branches: [audit/logo-scroll-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [name,viewport,reducedMotion,path] of [['desktop',{width:1440,height:900},'no-preference','/'],['mobile',{width:390,height:844},'no-preference','/'],['reduced-motion',{width:360,height:640},'reduce','/program']]){
+          const p=await b.newPage({viewport,reducedMotion});await p.goto('https://azzuratour.up.railway.app'+path+'?logo-scroll='+Date.now(),{waitUntil:'domcontentloaded'});
+          const measure=()=>p.evaluate(()=>{const l=document.querySelector('.header .logo'),h=document.querySelector('.header'),r=l.getBoundingClientRect();return {w:r.width,height:h.getBoundingClientRect().height,x:r.x,scale:getComputedStyle(l).transform,overflow:document.documentElement.scrollWidth>innerWidth}});
+          const top=await measure();await p.evaluate(()=>window.scrollTo({top:500,behavior:'instant'}));await p.waitForFunction(()=>document.querySelector('.header').classList.contains('is-scrolled'));await p.waitForTimeout(120);const mid=await measure();await p.waitForTimeout(400);const small=await measure();assert.ok(Math.abs(small.w/top.w-.78)<.02);assert.equal(small.height,top.height);assert.equal(small.x,top.x);assert.equal(small.overflow,false);
+          if(reducedMotion==='no-preference')assert.ok(mid.w>small.w&&mid.w<top.w);
+          if(name==='mobile'){await p.locator('#menu').click();assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'true');await p.locator('#menu').click();}
+          await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await p.waitForFunction(()=>!document.querySelector('.header').classList.contains('is-scrolled'));await p.waitForTimeout(450);const end=await measure();assert.ok(Math.abs(end.w-top.w)<1);console.log(name,'PASS',JSON.stringify({top,mid,small,end}));await p.close();
+          }await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
