@@ -1,0 +1,23 @@
+const {chromium}=require('playwright');const assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+ const base='http://127.0.0.1:8080';
+ const p=await b.newPage({viewport:{width:390,height:844}});
+ await p.goto(base+'/admin/content/article/new');assert.equal(new URL(p.url()).pathname,'/admin/login');
+ await p.locator('#email').fill(process.env.AZZURA_ADMIN_EMAIL);
+ await p.locator('#password').fill(process.env.AZZURA_ADMIN_PASSWORD);
+ await p.locator('button[type=submit]').click();await p.waitForURL('**/admin');
+ const button=p.locator('.article-create');
+ assert.ok(await button.isVisible());const r=await button.boundingBox();assert.ok(r.height>=44&&r.x>=0&&r.x+r.width<=390);
+ await button.click();await p.waitForURL('**/admin/content/article/new');
+ await p.locator('#title').fill('Audit artikel sementara');await p.locator('#description').fill('Pengujian draft pada database terpisah');await p.locator('#body').fill('Artikel khusus pengujian. Tidak akan diterbitkan ke website klien.');
+ await p.getByRole('button',{name:'Simpan Artikel'}).click();await p.waitForURL('**/admin/content/article');
+ const row=p.locator('tr').filter({hasText:'Audit artikel sementara'});assert.ok(await row.isVisible());assert.ok((await row.textContent()).includes('Draft'));
+ await row.getByRole('link',{name:'Edit',exact:true}).click();
+ await p.locator('input[name=published]').check();await p.getByRole('button',{name:'Simpan Artikel'}).click();await p.waitForURL('**/admin/content/article');
+ assert.ok((await p.locator('tr').filter({hasText:'Audit artikel sementara'}).textContent()).includes('Publik'));
+ const guest=await b.newPage();await guest.goto(base+'/artikel');assert.ok(await guest.getByText('Audit artikel sementara',{exact:true}).first().isVisible());
+ await p.setViewportSize({width:1440,height:900});assert.ok(await p.locator('.article-create').isVisible());await p.goto(base+'/admin');assert.ok(await p.locator('.article-create').isVisible());
+ console.log('PASS article button mobile and desktop, authentication, create draft, edit, publish, public article list');
+ await b.close();
+})().catch(e=>{console.error(e);process.exit(1)});
