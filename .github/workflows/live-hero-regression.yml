@@ -13,21 +13,27 @@ jobs:
       - run: |
           node <<'JS'
           const { chromium } = require('playwright');
+          const assert = require('node:assert/strict');
           (async()=>{
             const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
-            for(const [name,opts] of [['desktop',{viewport:{width:1440,height:900}}],['mobile',{viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2}],['reduced',{reducedMotion:'reduce',viewport:{width:1440,height:900}}]]){
+            await Promise.all([['desktop',{viewport:{width:1440,height:900}}],['mobile',{viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2}],['reduced',{reducedMotion:'reduce',viewport:{width:1440,height:900}}]].map(async ([name,opts])=>{
               const p=await b.newPage(opts);
               p.on('pageerror',e=>console.log(name,'PAGE ERROR',e.message));
-              await p.goto('https://azzuratour.up.railway.app/?hero-audit='+Date.now(),{waitUntil:'domcontentloaded'});
-              await p.locator('.hero-slide-second').evaluate(img=>img.decode());
-              const sample=()=>p.locator('.hero-slide-second').evaluate(el=>({opacity:getComputedStyle(el).opacity,animation:getComputedStyle(el).animationName,stage:el.closest('.hero-stage').className,ready:[...el.parentElement.querySelectorAll('img')].map(x=>[x.complete,x.naturalWidth,x.currentSrc]),reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}));
-              console.log(name,'initial',JSON.stringify(await sample()));
-              await p.waitForTimeout(4000);
-              console.log(name,'4s',JSON.stringify(await sample()));
+              const url='https://azzuratour.up.railway.app/?hero-audit='+Date.now();
+              await p.goto(url,{waitUntil:'domcontentloaded'});
+              const second=p.locator('.hero-slide-second');
+              await second.evaluate(img=>img.decode());
+              const sample=()=>second.evaluate(el=>({opacity:Number(getComputedStyle(el).opacity),animation:getComputedStyle(el).animationName,ready:[...el.parentElement.querySelectorAll('img')].every(x=>x.complete&&x.naturalWidth>0),time:el.getAnimations()[0]?.currentTime,iterations:getComputedStyle(el).animationIterationCount}));
+              const a=await sample(); console.log(name,'initial',JSON.stringify(a)); assert.match(a.animation,/azzuraHero/); assert.equal(a.iterations,'infinite'); 
+              await p.waitForTimeout(4200);
+              const c=await sample();console.log(name,'4.2s',JSON.stringify(c));assert.ok(c.opacity>.9 && c.ready);
               await p.waitForTimeout(3000);
-              console.log(name,'7s',JSON.stringify(await sample()));
+              const d=await sample();console.log(name,'7.2s',JSON.stringify(d));assert.ok(d.opacity<.1 && d.ready);
+              await p.waitForTimeout(3000);
+              const e=await sample();console.log(name,'10.2s',JSON.stringify(e));assert.ok(e.opacity>.9 && e.ready);
               await p.close();
-            }
+            }));
             await b.close();
+            console.log('PASS: both photos loaded, Madinah/Makkah/Madinah/Makkah autoplay on desktop, mobile and reduced motion');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
