@@ -1,0 +1,25 @@
+name: Preserve supplied MP3 without unnecessary transcoding
+on:
+  push:
+    branches: [assets/home-backsound-20261209]
+    paths: ['.github/workflows/import-home-audio-once.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eu
+          curl -fsSL --retry 2 --max-time 60 'https://www.dropbox.com/scl/fi/p48ardy4ldwtvnpukvjlk/Abdulaziz-Alrashed-ALLAHU-YA-LAMU-AbdulazizRashedVEVO.mp3?rlkey=sss0h037kyl70hm4gh97v0kp7&dl=1' -o /tmp/azzura-source.mp3
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name:format=duration,size -of json /tmp/azzura-source.mp3
+          ffmpeg -v error -y -i /tmp/azzura-source.mp3 -map 0:a:0 -map_metadata -1 -c:a copy public/audio/allahu-yalamu.mp3
+          wc -c public/audio/allahu-yalamu.mp3
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/audio/allahu-yalamu.mp3
+          git rm .github/workflows/import-home-audio-once.yml
+          git commit -m "Preserve original compressed audio without re-encoding"
+          git push origin HEAD:assets/home-backsound-20261209
