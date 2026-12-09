@@ -102,9 +102,9 @@ html{scroll-padding-top:90px}
 
 
 /* Cinematic public navigation: overlay the hero, then switch to a readable dark glass surface. */
-.header.header-over-hero{margin-bottom:-85px;background:linear-gradient(180deg,rgba(31,23,17,.66),rgba(31,23,17,.30));border-bottom:1px solid rgba(230,213,184,.20);color:#fffdf8;transition:background .35s ease,border-color .35s ease,box-shadow .35s ease;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.header.header-over-hero.is-scrolled{background:rgba(46,36,28,.95);border-bottom-color:rgba(212,175,55,.28);box-shadow:0 5px 20px rgba(30,21,15,.15);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.header.header-over-hero .navlinks a{color:#fffdf8;text-shadow:0 1px 5px #16100dd9;font-weight:650}
+.header.header-over-hero{margin-bottom:-85px;background:transparent;border-bottom:1px solid rgba(255,255,255,.20);color:#fffdf8;transition:background-color .35s ease,border-color .35s ease,box-shadow .35s ease;-webkit-backdrop-filter:none;backdrop-filter:none}
+.header.header-over-hero.is-scrolled{background:rgba(46,36,28,.52);border-bottom-color:rgba(212,175,55,.25);box-shadow:0 3px 12px rgba(30,21,15,.10);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.header.header-over-hero .navlinks a{color:#fffdf8;text-shadow:0 1px 3px #16100d,0 2px 9px #16100de6;font-weight:700}
 .header.header-over-hero .navlinks a:hover,.header.header-over-hero .navlinks a[aria-current=page]{color:#f6dc94}
 .header.header-over-hero .logo{background:rgba(250,244,230,.95);padding:3px 8px;border-radius:7px;width:138px;height:64px}
 .header.header-over-hero .brand-fallback{color:#fffdf8}

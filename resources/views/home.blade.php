@@ -166,6 +166,9 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 /* Reserve room for the overlaid sticky header without separating the hero photograph. */
 .header-over-hero + main .hero-stage{padding-top:calc(85px + clamp(48px,8vh,85px))}
 @media(max-width:1020px){.header-over-hero + main .hero-stage{padding-top:calc(71px + 42px)}}
+/* Let the photograph remain visible through the clear header. Darken only behind the hero copy. */
+.hero-landscape:after{background:linear-gradient(180deg,rgba(24,18,14,.30) 0,rgba(24,18,14,.38) 85px,rgba(24,18,14,.70) 25%,rgba(24,18,14,.66) 44%,rgba(24,18,14,.13) 73%,rgba(24,18,14,.14) 100%)}
+@media(max-width:1020px){.hero-landscape:after{background:linear-gradient(180deg,rgba(24,18,14,.30) 0,rgba(24,18,14,.36) 71px,rgba(24,18,14,.74) 25%,rgba(24,18,14,.67) 48%,rgba(24,18,14,.14) 78%,rgba(24,18,14,.20) 100%)}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
