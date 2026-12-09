@@ -1,0 +1,30 @@
+name: Verify persistent section motion on mobile
+on:
+  push:
+    branches: [audit/logo-persistent-motion-20261210]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});const base='https://azzuratour.up.railway.app';
+          for(const reducedMotion of ['no-preference','reduce']){
+           const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion});
+           await p.goto(base+'/?motion-audit='+Date.now()+'&logo-motion=on',{waitUntil:'domcontentloaded'});
+           const scale=()=>p.locator('.header .logo').evaluate(e=>e.getBoundingClientRect().width/e.offsetWidth);
+           await p.waitForTimeout(1100);assert.ok(Math.abs(await scale()-.64)<.02);
+           await p.goto(base+'/?motion-persist='+Date.now(),{waitUntil:'domcontentloaded'});await p.waitForTimeout(1100);assert.ok(Math.abs(await scale()-.64)<.02);
+           for(const [id,target] of [['#program',1],['#halalove',.64],['#umroh-prive',1],['#halalove',.64]]){
+            await p.setViewportSize({width:390,height:780});await p.evaluate(id=>window.scrollTo({top:scrollY+document.querySelector(id).getBoundingClientRect().top-75,behavior:'instant'}),id);
+            await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);const mid=await scale();await p.waitForTimeout(650);const end=await scale();assert.ok(Math.abs(end-target)<.02,JSON.stringify({id,end,target}));assert.ok(mid>.65&&mid<.99,JSON.stringify({id,mid}));await p.evaluate(()=>window.scrollBy({top:30,behavior:'instant'}));await p.waitForTimeout(900);assert.ok(Math.abs(await scale()-end)<.02);console.log(reducedMotion,id,'PASS',mid,end);
+           }
+           await p.goto(base+'/?logo-motion=off',{waitUntil:'domcontentloaded'});await p.waitForTimeout(1100);assert.ok(Math.abs(await scale()-1)<.01);await p.goto(base+'/',{waitUntil:'domcontentloaded'});assert.ok(Math.abs(await scale()-1)<.01);
+           await p.locator('#logo-motion-preference').click();await p.waitForTimeout(900);assert.equal(await p.evaluate(()=>localStorage.getItem('azzura.logoMotion')),'on');console.log(reducedMotion,'PASS persisted on/off and section transitions');await p.close();
+          }await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
