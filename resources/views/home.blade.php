@@ -242,19 +242,25 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 .halalove-cta-block .halalove-actions{justify-content:center;margin-top:0}
 .halalove-cta-block .halalove-note{max-width:720px;margin-left:auto;margin-right:auto}
 @media(max-width:760px){.halalove-grid{gap:22px}.halalove-copy{text-align:left;margin:0;max-width:100%}.halalove-copy .halalove-description{margin-bottom:0}.halalove-cta-block{text-align:left}.halalove-cta-block .halalove-actions{width:100%;display:flex}.halalove-cta-block .halalove-actions .btn{width:100%;justify-content:center;text-align:center;display:flex;align-items:center;gap:8px}}
-/* Portrait phones: retain every person in the original 4:3 group photographs. */
+/* Mobile portrait: intrinsic 4:3 photograph, flexible copy, no crop or overlap. */
 @media(max-width:760px) and (orientation:portrait){
- .header-over-hero + main .hero-stage.hero-group-photo{min-height:100vh;min-height:100svh;padding-top:96px;padding-bottom:calc(75vw + 70px)}
- .hero-group-photo .hero-landscape{background:linear-gradient(180deg,#211810 0%,#3b2a1f 58%,#3b2a1f 100%)}
- .hero-group-photo .hero-slide{top:auto;bottom:56px;left:0;width:100%;height:75vw;object-fit:contain;object-position:center;filter:brightness(.98) saturate(.96)}
- .hero-group-photo .hero-landscape:after{inset:auto 0 56px;height:75vw;background:linear-gradient(180deg,#3b2a1f 0%,#3b2a1f00 12%);pointer-events:none;transform:translate3d(0,var(--hero-shift,0px),0)}
- .hero-group-photo .hero-kicker{margin-bottom:14px}
- .hero-group-photo h1{font-size:clamp(2rem,8.8vw,3.2rem);line-height:1.1}
- .hero-group-photo .hero-intro p{font-size:clamp(.9rem,3.7vw,1rem);line-height:1.5;margin:12px auto 16px}
+ .header-over-hero + main .hero-stage.hero-group-photo{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:100vh;min-height:100svh;padding:84px 0 64px;gap:0;background:linear-gradient(180deg,#211810 0%,#36271d 55%,#3b2a1f 100%)}
+ .hero-group-photo .hero-inner{order:0;flex:1 0 auto;display:flex;align-items:center;justify-content:center;padding:12px 0 20px;min-width:0;width:calc(100% - 32px)}
+ .hero-group-photo .hero-landscape{order:1;position:relative;inset:auto;z-index:0;flex:0 0 auto;width:100%;height:75vw;aspect-ratio:4/3;overflow:visible;background:#3b2a1f;pointer-events:none}
+ .hero-group-photo .hero-slide{top:0;bottom:auto;left:0;width:100%;height:100%;object-fit:contain;object-position:center;filter:brightness(.98) saturate(.96)}
+ .hero-group-photo .hero-landscape:after{inset:0;height:100%;background:linear-gradient(180deg,#3b2a1f80 0%,#3b2a1f00 8%);pointer-events:none;transform:translate3d(0,var(--hero-shift,0px),0)}
+ .hero-group-photo .hero-kicker{margin-bottom:12px}
+ .hero-group-photo h1{font-size:clamp(1.9rem,8.1vw,3.2rem);line-height:1.1}
+ .hero-group-photo .hero-intro p{font-size:clamp(.88rem,3.5vw,1rem);line-height:1.5;margin:12px auto 15px}
  .hero-group-photo .actions{gap:8px}
- .hero-group-photo .actions .btn{padding:10px 12px}
- .hero-group-photo .scroll-cue{bottom:7px}
- .hero-group-photo .hero-caption{left:12px;right:auto;bottom:8px;max-width:37%;padding:0;background:transparent;font-size:.62rem;line-height:1.4}
+ .hero-group-photo .actions .btn{padding:10px 12px;min-height:44px}
+ .hero-group-photo .scroll-cue{bottom:9px}
+ .hero-group-photo .hero-caption{left:12px;right:auto;bottom:12px;max-width:36%;padding:0;background:transparent;font-size:.62rem;line-height:1.4}
+}
+@media(max-width:360px) and (orientation:portrait){
+ .hero-group-photo .hero-inner{width:calc(100% - 24px);padding:8px 0 16px}
+ .hero-group-photo .hero-kicker{letter-spacing:.08em;padding:6px 10px}
+ .hero-group-photo .actions .btn{font-size:.75rem;padding:9px 10px}
 }
 @media(max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:reduce){
  .hero-group-photo .hero-landscape:after{transform:none}
@@ -274,7 +280,7 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 @endphp
 @include('partials.public-header')
 <main id="main">
-<section class="hero" aria-labelledby="hero-title"><div class="hero-stage{{ $hasJamaahHero ? ' hero-group-photo' : '' }}" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="(max-width: 760px) 960px, 100vw" alt="" width="1920" height="1440" fetchpriority="auto" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
+<section class="hero" aria-labelledby="hero-title"><div class="hero-stage{{ $hasJamaahHero ? ' hero-group-photo' : '' }}" id="hero-stage"><div class="hero-landscape" aria-hidden="true">@if($hasJamaahHero)<img class="hero-panorama hero-slide hero-slide-first" src="/images/madinah.webp" srcset="/images/madinah-960.webp 960w, /images/madinah.webp 1920w" sizes="100vw" alt="" width="1920" height="1440" fetchpriority="high"><img class="hero-panorama hero-slide hero-slide-second" src="/images/makkah.webp" srcset="/images/makkah-960.webp 960w, /images/makkah.webp 1920w" sizes="100vw" alt="" width="1920" height="1440" fetchpriority="auto" decoding="async">@else<img class="hero-panorama" src="/images/{{ $site['hero_image'] }}" alt="" width="1672" height="941" fetchpriority="high">@endif</div><div class="wrap hero-inner"><div class="hero-intro"><div class="hero-kicker">{{ $site['hero_kicker'] }}</div><h1 id="hero-title">{{ $site['hero_title'] }}<br><em>{{ $site['hero_accent'] }}</em></h1><p>{{ $site['hero_lead'] }}<br>{{ $site['hero_description'] }}</p><div class="actions"><a class="btn primary" href="#program">{{ $site['hero_cta'] }} <span aria-hidden="true">→</span></a><a class="btn outline" href="{{ $hello }}" target="_blank" rel="noopener">Konsultasi WhatsApp <span aria-hidden="true">↗</span></a></div><a class="hero-ppiu" href="/tentang-kami#legalitas" aria-label="Informasi legalitas PPIU 91204112005570002"><svg class="ppiu-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.1 2.7 7.5 7.5 9.5 4.8-2 7.5-5.4 7.5-9.5V6L12 3Z"/><path d="M8 12h8M12 8v8"/></svg><span>No. PPIU <strong>91204112005570002</strong></span></a></div></div><a class="scroll-cue" href="#program" aria-label="Lihat program perjalanan">↓</a><span class="hero-caption">{{ $hasJamaahHero?'Dokumentasi jamaah Azzura · Makkah & Madinah':$site['hero_caption'] }}</span><span class="image-note" hidden>Foto destinasi belum dapat dimuat</span></div></section>
 <section class="section programs" id="program"><div class="wrap"><div class="section-heading"><span class="eyebrow">Program perjalanan</span><h2>{{ $site['program_title'] }}</h2><p>{{ $site['program_description'] }}</p></div><div class="program-grid">
 @forelse($programs as $slug=>$p)
 @php $past=$p['departure'] < $today; $price=min($p['prices']); @endphp
