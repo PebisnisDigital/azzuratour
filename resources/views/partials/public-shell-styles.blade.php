@@ -6,7 +6,7 @@ html{scroll-padding-top:90px}
 .skip:focus{left:8px;top:8px;z-index:100;background:white;padding:10px}
 .header{position:sticky;top:0;z-index:20;background:var(--cream);border-bottom:1px solid var(--line)}
 .nav{min-height:84px;display:flex;align-items:center;justify-content:space-between;gap:24px}
-.logo{display:block;width:148px;height:70px;object-fit:contain;mix-blend-mode:multiply}
+.logo{display:block;width:148px;height:70px;object-fit:contain}
 .logo.image-unavailable{display:none}
 .brand-fallback{font:700 1.1rem Georgia,serif;color:var(--brown)}
 .brand-fallback[hidden]{display:none}

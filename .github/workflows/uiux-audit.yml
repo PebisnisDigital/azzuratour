@@ -71,6 +71,8 @@ jobs:
         run: |
           python3 -m pip install playwright pillow
           python3 -m playwright install --with-deps chromium
+      - name: Verify transparent brand asset
+        run: python3 tests/audit-logo.py
       - name: Capture responsive UI evidence
         env:
           SESSION_DRIVER: file

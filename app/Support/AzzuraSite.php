@@ -14,7 +14,8 @@ class AzzuraSite {
   catch(\Throwable $e){report($e);return $d;}
  }
  public static function whatsapp():string {return self::all()['whatsapp'];}
- public static function logo():string {$file=self::all()['logo_image'];return $file?'/images/'.$file:require resource_path('data/default-logo.php');}
+ // Approved shared brand asset; retain legacy CMS setting for rollback.
+ public static function logo():string {return require resource_path('data/default-logo.php');}
  public static function save(Request $r,string $group):void {
   $groups=self::groups();abort_unless(isset($groups[$group]),404);$rules=[];
   foreach($groups[$group]['fields'] as $key=>$field)$rules[$key]=['required','string','max:'.$field[2]];
