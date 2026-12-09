@@ -3,6 +3,14 @@
     $seoTitle=($article['seo_title']??$article['title']??'Artikel & Blog Azzura').' | Azzura Tour & Travel';
     $seoDescription=$article['description']??'Baca informasi, inspirasi, dan panduan perjalanan ibadah bersama Azzura Tour & Travel.';
     $seoImage=!empty($article['poster'])?AzzuraSeo::origin().'/images/'.$article['poster']:AzzuraSeo::image();
+    $seoType=$article?'article':'website';
+    if(!$article){
+        $seoNoindex=($q!==''||$category!=='')||$articles->currentPage()>$articles->lastPage();
+        if(!$seoNoindex&&$articles->currentPage()>1){
+            $seoCanonical=AzzuraSeo::origin().'/artikel?page='.$articles->currentPage();
+            $seoTitle='Artikel & Blog Azzura — Halaman '.$articles->currentPage().' | Azzura Tour & Travel';
+        }
+    }
 @endphp
 @section('content')
 <style>

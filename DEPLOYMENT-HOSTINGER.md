@@ -18,3 +18,7 @@
 - A transaction-duration lock is explicitly released on settlement or cancellation. A subsequent refund retains the original booking attribution but does not reopen the released lock.
 - Verify concurrent payout and refund regression tests in the isolated audit branch before deploying. Transfer and refund remain manual; no automatic bank integration.
 - Confirm cookie/privacy policy with the client. Test backup restore, supported PHP runtime, and admin access on Hostinger before changing DNS.
+
+## SEO cutover verification
+- Keep staging AZZURA_INDEX_PUBLIC=false. The audit runs simulated production with APP_URL=https://azzuratour.com only against isolated test data. Never index staging to test SEO.
+- Verify final sitemap URLs return 200 and their canonical and robots metadata agree. Check social previews and submit sitemap via client-owned Google Search Console after domain ownership verification. Inspect actual mobile performance and indexing after launch. Do not promise rankings.

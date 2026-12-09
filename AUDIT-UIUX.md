@@ -61,3 +61,6 @@ Optimize first run 48188912970 stopped at assumed original width (Nisfu is 1122Ã
 
 ## Optimize final â€” run 48212878989
 35 regression tests, 81 responsive captures, 10 additional desktop widths, CRO checks and image tests passed. Catalog poster transfer in cold Chromium DPR1 at 390px: 420156 to 233760 bytes (44.36% reduction). DPR3 preserves original images; detail original decoded. Three generated variants committed by CI. Remove temporary write permission and image-generation step before promotion. No claim about field Core Web Vitals.
+
+## SEO Audit (pending regression)
+Read installed SEO Audit v2.2.13. Existing robots/sitemap/canonical/social metadata reviewed. Archive programs, archive/all filters, internal article search/category and out-of-range pages, and session-specific cookie preference excluded from indexing via meta robots; clean article pagination self-canonicalizes. Homepage Organization JSON-LD contains only name, origin and main contact. Align homepage Open Graph title/description and article OG type. Test staging and isolated simulated production modes, sitemap URLs, canonical/meta/title/H1, schema and exclusions. Do not change real DNS, APP_URL, indexing settings, analytics or Search Console. No verified rankings or real-world Core Web Vitals. Full privacy policy and client license confirmation still pending.

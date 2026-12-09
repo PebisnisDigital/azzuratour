@@ -19,6 +19,7 @@ jobs:
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
     env:
       APP_ENV: testing
+      AZZURA_INDEX_PUBLIC: 'false'
       APP_DEBUG: 'false'
       APP_URL: http://127.0.0.1:8080
       DB_CONNECTION: mysql
@@ -82,6 +83,19 @@ jobs:
           python3 tests/audit-browser.py
           python3 tests/audit-uiux.py
           python3 tests/audit-optimize.py
+          python3 tests/audit-seo.py staging
+      - name: Simulate production SEO in isolated environment
+        env:
+          APP_URL: https://azzuratour.com
+          AZZURA_INDEX_PUBLIC: 'true'
+          SESSION_DRIVER: file
+          SESSION_SECURE_COOKIE: 'false'
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-seo.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-seo.py production
       - name: Upload visual audit evidence
         if: always()
         uses: actions/upload-artifact@v4
