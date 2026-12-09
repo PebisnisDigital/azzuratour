@@ -1,4 +1,4 @@
-name: Audit actual HalaLove image bounds
+name: Verify uncropped HalaLove fullscreen photos
 on:
   push:
     branches: [audit/halalove-lightbox-20261209]
@@ -13,25 +13,37 @@ jobs:
       - run: |
           node <<'JS'
           const { chromium }=require('playwright');
+          const assert=require('node:assert/strict');
           (async()=>{
             const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
-            for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}],['small',{width:360,height:640}]]){
-              const p=await b.newPage({viewport});
-              await p.goto('https://azzuratour.up.railway.app/?hala-bounds='+Date.now(),{waitUntil:'domcontentloaded'});
+            await Promise.all([['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}],['small',{width:360,height:640}],['landscape',{width:844,height:390}]].map(async ([name,viewport])=>{
+              const p=await b.newPage({viewport,hasTouch:name!=='desktop'});
+              await p.goto('https://azzuratour.up.railway.app/?hala-fit-audit='+Date.now(),{waitUntil:'domcontentloaded'});
               await p.locator('[data-hala-photo="0"]').click();
-              for(const index of [0,1,5,6]){
+              const results=[];
+              for(let index=0;index<7;index++){
                 await p.locator('[data-hala-thumb="'+index+'"]').click();
                 const n=[2,1,3,4,5,6,7][index];
                 await p.waitForFunction(n=>{const i=document.querySelector('#hala-full-photo');return i.src.endsWith('/halalove-'+n+'.webp')&&i.complete&&i.naturalWidth>0},n);
-                await p.waitForTimeout(500);
                 const result=await p.locator('#hala-full-photo').evaluate(i=>{
-                  const rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
-                  return {natural:[i.naturalWidth,i.naturalHeight],image:rect(i),frame:rect(i.parentElement),stage:rect(i.closest('.hala-lightbox-stage')),dialog:rect(i.closest('dialog')),fit:getComputedStyle(i).objectFit,overflow:getComputedStyle(i.parentElement).overflow};
+                  const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
+                  const image=rect(i),frame=rect(i.parentElement),dialog=rect(i.closest('dialog'));
+                  const ratio=Math.min(image.w/i.naturalWidth,image.h/i.naturalHeight),painted=[i.naturalWidth*ratio,i.naturalHeight*ratio];
+                  return {natural:[i.naturalWidth,i.naturalHeight],image,frame,dialog,painted,fit:getComputedStyle(i).objectFit,visible: i.getBoundingClientRect().bottom<=frame.bottom+1&&image.y>=frame.y-1&&image.x>=frame.x-1&&image.right<=frame.right+1,viewport:[innerWidth,innerHeight],dialogOverflow:i.closest('dialog').scrollHeight>i.closest('dialog').clientHeight+1};
                 });
-                console.log(name,index,JSON.stringify(result));
+                assert.equal(result.fit,'contain');assert.ok(result.visible,JSON.stringify(result));
+                assert.ok(result.frame.bottom<=result.dialog.bottom+1 && result.frame.y>=result.dialog.y-1);
+                assert.ok(result.frame.w>=viewport.width-34);
+                assert.equal(result.dialogOverflow,false);
+                assert.ok(Math.abs(result.image.h-result.frame.h)<1 && Math.abs(result.image.w-result.frame.w)<1);
+                results.push({n,original:result.natural,painted:result.painted.map(Math.round),frame:[result.frame.w,result.frame.h].map(Math.round)});
               }
+              await p.locator('.hala-next').click();assert.equal(await p.locator('.hala-counter').textContent(),'1 / 7');
+              await p.locator('.hala-prev').click();assert.equal(await p.locator('.hala-counter').textContent(),'7 / 7');
+              await p.locator('.hala-close').click();await p.waitForFunction(()=>document.body.style.overflow==='');
+              console.log(name,'PASS',JSON.stringify(results));
               await p.close();
-            }
-            await b.close();
+            }));
+            await b.close();console.log('PASS: all seven full images fit in four viewport sizes without clipping');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
