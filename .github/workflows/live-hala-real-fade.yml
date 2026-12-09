@@ -1,0 +1,39 @@
+name: Verify HalaLove real-time photo fade
+on:
+  push:
+    branches: [audit/halalove-real-fade-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const { chromium }=require('playwright');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+            await Promise.all([['desktop',{viewport:{width:1440,height:900}},1250],['mobile',{viewport:{width:390,height:844},hasTouch:true,isMobile:true},1250],['reduced',{viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'},850]].map(async ([name,opts,duration])=>{
+              const p=await b.newPage(opts);
+              await p.goto('https://azzuratour.up.railway.app/?hala-real-fade='+Date.now(),{waitUntil:'domcontentloaded'});
+              await p.locator('[data-hala-photo="0"]').click();
+              await p.waitForFunction(()=>{const i=document.querySelector('#hala-full-photo');return i.src.endsWith('/halalove-2.webp')&&i.complete&&i.naturalWidth>0});
+              const read=()=>p.locator('#hala-full-photo').evaluate(i=>{const old=document.querySelector('#hala-previous-photo'),a=i.getAnimations()[0];return {incoming:+getComputedStyle(i).opacity,outgoing:+getComputedStyle(old).opacity,duration:a?.effect.getTiming().duration,time:a?.currentTime,fit:getComputedStyle(i).objectFit}});
+              await p.locator('.hala-next').click();
+              await p.waitForFunction(()=>document.querySelector('#hala-full-photo').classList.contains('hala-fade'));
+              const a=await read();await p.waitForTimeout(duration*.4);const m=await read();await p.waitForTimeout(duration);const z=await read();
+              console.log(name,JSON.stringify({a,m,z}));
+              assert.equal(a.duration,duration);assert.ok(a.incoming<.4&&a.outgoing>.6);assert.ok(m.incoming>.15&&m.incoming<.9&&m.outgoing>.1&&m.outgoing<.85);assert.ok(z.incoming>.99&&z.outgoing<.01);assert.equal(z.fit,'contain');
+              await p.locator('[data-hala-thumb="6"]').click();
+              await p.waitForFunction(()=>document.querySelector('#hala-full-photo').src.endsWith('/halalove-7.webp'));
+              assert.equal((await read()).duration,duration);
+              await p.locator('.hala-close').click();await p.waitForFunction(()=>document.body.style.overflow==='');
+              console.log(name,'PASS real-time fade, thumbnail, full fit, close');
+              await p.close();
+            }));
+            await b.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
