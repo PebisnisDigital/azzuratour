@@ -51,10 +51,11 @@ class AzzuraPortalAccounts {
    $invite=DB::table('portal_invitations')->where('token_hash',hash('sha256',$v['token']))->where('role',$role)->whereNull('used_at')->where('expires_at','>',now())->lockForUpdate()->first();
    if(!$invite)throw ValidationException::withMessages(['token'=>'Undangan tidak valid, sudah digunakan atau kedaluwarsa.']);
    if($role==='admin'){
-    if($email===strtolower((string)env('AZZURA_ADMIN_EMAIL'))||DB::table('portal_admin_accounts')->where('email',$email)->exists())throw ValidationException::withMessages(['email'=>'Email sudah dipakai admin. Pilih email login lain.']);
     $id=(int)$invite->admin_id;
     $row=DB::table('portal_admin_accounts')->where('id',$id)->where('enabled',false)->lockForUpdate()->first();
-    if(!$row)throw ValidationException::withMessages(['token'=>'Akun sudah diaktifkan.']);
+    if(!$row||$row->password_hash)throw ValidationException::withMessages(['token'=>'Akun sudah diaktifkan.']);
+    if($row->email&&$email!==strtolower(trim($row->email)))throw ValidationException::withMessages(['email'=>'Gunakan email yang tercantum dalam undangan admin.']);
+    if($email===strtolower(trim((string)env('AZZURA_ADMIN_EMAIL')))||DB::table('portal_admin_accounts')->where('email',$email)->where('id','!=',$id)->exists())throw ValidationException::withMessages(['email'=>'Email sudah dipakai admin. Pilih email login lain.']);
     DB::table('portal_admin_accounts')->where('id',$id)->update(['name'=>$v['name'],'email'=>$email,'password_hash'=>password_hash($v['password'],PASSWORD_BCRYPT),'enabled'=>true,'updated_at'=>now()]);
     $a=DB::table('portal_admin_accounts')->where('id',$id)->first();
    }else{
