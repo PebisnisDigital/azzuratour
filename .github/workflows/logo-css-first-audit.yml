@@ -1,0 +1,28 @@
+name: Verify CSS-first logo motion including reduced-motion opt-in
+on:
+  push:
+    branches: [audit/logo-css-first-20261209]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [name,rm,query,js] of [['mobile','no-preference','',true],['without-js','no-preference','',false],['reduced','reduce','',true],['explicit-preview','reduce','&logo-motion=on',true]]){
+           const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:rm,javaScriptEnabled:js});
+           await p.goto('https://azzuratour.up.railway.app/?v=logo-css-audit-'+Date.now()+query,{waitUntil:'domcontentloaded'});
+           const measure=()=>p.evaluate(()=>{const l=document.querySelector('.header .logo'),h=document.querySelector('.header');return {scale:l.getBoundingClientRect().width/l.offsetWidth,h:h.getBoundingClientRect().height,anim:getComputedStyle(l).animationName}});
+           const samples=[];for(let i=0;i<17;i++){samples.push(await measure());await p.waitForTimeout(90)}
+           const min=Math.min(...samples.map(s=>s.scale)),max=Math.max(...samples.map(s=>s.scale));
+           const shouldMove=name!=='reduced';assert.ok(samples.every(s=>Math.abs(s.h-samples[0].h)<.1));assert.ok(shouldMove?min<.70&&max>.94:min>.99);
+           if(js&&shouldMove){await p.waitForTimeout(4300);await p.evaluate(()=>window.scrollTo({top:450,behavior:'instant'}));await p.waitForTimeout(700);const m=await measure();assert.ok(m.scale<.75,'scroll restart '+JSON.stringify(m));}
+           console.log(name,'PASS',JSON.stringify({min,max,animation:samples[0].anim}));await p.close();}
+           await b.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
