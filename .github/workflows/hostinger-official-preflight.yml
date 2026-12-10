@@ -1,0 +1,66 @@
+name: Official domain cutover preflight (read only)
+on:
+  push:
+    branches: [handover/hostinger-official-preflight]
+    paths: ['.github/workflows/hostinger-official-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Inspect official website destination without modifying any files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          chmod 700 "$tmp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$tmp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$tmp/known_hosts"
+          chmod 600 "$tmp/key" "$tmp/known_hosts"
+          script="$(cat <<'REMOTE'
+          set -euo pipefail
+          official="$HOME/domains/azzuratour.com"
+          preview="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          for site in "$official" "$preview"; do
+            test -d "$site/public_html" && test ! -L "$site" && test ! -L "$site/public_html"
+            test -w "$site" && test -w "$site/public_html"
+          done
+          [[ "$(realpath "$official/public_html")" != "$(realpath "$preview/public_html")" ]]
+          echo 'PASS: separate writable document roots'
+          unexpected=0
+          while IFS= read -r -d '' entry; do
+            case "$(basename "$entry")" in
+              index.php|index.html|default.php|default.html|.htaccess|.well-known) ;;
+              *) unexpected=$((unexpected+1));;
+            esac
+          done < <(find "$official/public_html" -mindepth 1 -maxdepth 1 -print0)
+          echo "Official public directory unexpected entries: $unexpected"
+          if [[ "$unexpected" != 0 ]]; then echo 'STOP: review official site existing files before cutover'; exit 2; fi
+          echo 'PASS: official directory contains only recognized initial entries (content not yet reviewed)'
+          if test -e "$official/azzura-private" || test -L "$official/azzura-private"; then echo 'STOP: official private deployment directory already exists'; exit 3; fi
+          echo 'PASS: official private destination unused'
+          backup="$preview/azzura-private/backups/azzuratour.sql.gz"
+          printf '%s  %s\n' dd4f689e4fcfe93a43af3dafd3be7f0ba8668836563e4481461b0f753c8921e2 "$backup" | sha256sum -c - >/dev/null
+          gzip -t "$backup"
+          echo 'PASS: existing private database backup verified; final snapshot still required'
+          code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://azzuratour.com/)"
+          echo "Official HTTPS response: $code"
+          [[ "$code" =~ ^[23][0-9]{2}$ ]] || { echo 'STOP: official HTTPS not ready'; exit 4; }
+          echo 'PASS: official HTTPS connection validated'
+          echo 'PASS: read-only preflight; no domain, file or database changes'
+          REMOTE
+          )"
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$script")"
