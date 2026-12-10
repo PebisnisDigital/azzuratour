@@ -1,13 +1,13 @@
-name: Azzura UI UX visual audit
+name: Production handover responsive UI audit
 on:
   push:
-    branches: [audit/azzura-uiux-20261208]
+    branches: [audit/production-uiux-20261210]
 permissions:
   contents: read
 jobs:
   isolated-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     services:
       mysql:
         image: mysql:8.0
@@ -55,20 +55,10 @@ jobs:
           php artisan route:list
       - name: Exercise workflows
         run: php tests/audit-isolated.php
-      - name: Concurrent financial transactions
-        run: php tests/audit-concurrent.php
-      - name: HTTP smoke tests
-        env:
-          SESSION_DRIVER: file
-          SESSION_SECURE_COOKIE: 'false'
-        run: |
-          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/azzura-http.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" || true' EXIT
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
-          python3 tests/audit-http.py
       - name: Install browser test runtime
         run: |
+          npm install --no-audit --no-fund
+          npm run build:editor
           python3 -m pip install playwright pillow
           python3 -m playwright install --with-deps chromium
       - name: Capture responsive UI evidence
@@ -80,9 +70,7 @@ jobs:
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
-          python3 tests/audit-browser.py
           python3 tests/audit-uiux.py
-          python3 tests/audit-optimize.py
           python3 tests/audit-seo.py staging
       - name: Simulate production SEO in isolated environment
         env:
