@@ -1,0 +1,36 @@
+name: Integrate verified Laravel dependency artifact
+on:
+  push:
+    branches: [fix/laravel-security-20261210]
+    paths: ['.github/workflows/integrate-tested-dependencies.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: handover/official-domain-cicd
+      - name: Integrate exact tested files into official deployment branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 42f22305845e64a2bcaebb241e3bbcab280d4cff
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          gh run download 48577172098 --repo PebisnisDigital/azzuratour --name audited-composer-candidate --dir "$tmp"
+          cd "$tmp/home/runner/work/azzuratour/azzuratour"
+          printf '%s  %s\n' e5f0b1798f4bf80f9ae46c532a22171fd85d73ef83b1414bd60aa8caaf66d369 composer.lock 672745993f9ff45b20a532016aa032254f2add72c732a1aa5292b5cfba9088a9 composer.json | sha256sum -c -
+          cp composer.json composer.lock "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- composer.json composer.lock
+          git commit -m 'Integrate exact tested Laravel 13.46.0 lock with two reviewed advisory range discrepancies'
+          git push origin HEAD:refs/heads/handover/official-domain-cicd
+          echo 'PASS: exact tested files integrated into official deployment branch; main untouched'
