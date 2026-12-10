@@ -29,7 +29,7 @@ class AzzuraCms {
         $public=AzzuraSite::publicImage($file);
         foreach(DB::table('cms_items')->where('published',true)->whereIn('kind',['program','photo','article'])->pluck('payload') as $json) {
             $p=json_decode($json,true);
-            if(($p['poster']??null)===$file || ($p['file']??null)===$file){$public=true;break;}
+            if(($p['poster']??null)===$file || ($p['file']??null)===$file || in_array($file,AzzuraArticleHtml::files($p['body_html']??''),true)){$public=true;break;}
         }
         abort_unless($public||AzzuraAdminRoles::allows(AzzuraAdminRoles::role($request),'admin/content/article'),404);
         return response(base64_decode($media->data),200,['Content-Type'=>$media->mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>$public?'public,max-age=300':'private,no-store']);
@@ -42,6 +42,15 @@ class AzzuraCms {
         $name='cms-'.Str::random(32).'.'.$ext;
         DB::table('cms_media')->insert(['filename'=>$name,'mime'=>$mime,'data'=>base64_encode(file_get_contents($f->getRealPath())),'created_at'=>now()]);
         return $name;
+    }
+    public static function articleSlug(Request $r,string $title):string {
+        $custom=trim((string)$r->input('slug',''));
+        $slug=substr(Str::slug($custom?:$title),0,150)?:'artikel';
+        if(DB::table('cms_items')->where('kind','article')->where('slug',$slug)->exists()){
+            if($custom!=='')throw \Illuminate\Validation\ValidationException::withMessages(['slug'=>'URL artikel sudah digunakan. Pilih slug lain.']);
+            $slug=substr($slug,0,142).'-'.Str::lower(Str::random(6));
+        }
+        return $slug;
     }
     public static function data(Request $r,string $kind,array $old): array {
         if($kind==='program'){
@@ -62,8 +71,13 @@ class AzzuraCms {
             $file=self::saveImage($r)??($old['file']??null); if(!$file)throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'Unggah foto Instagram yang diizinkan.']);
             return ['alt'=>$v['alt'],'post_url'=>$v['post_url']??null,'file'=>$file];
         }
-        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required|string|max:30000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
-        unset($v['image']);$v['poster']=self::saveImage($r)??($old['poster']??null);return $v;
+        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required_without:body_html|nullable|string|max:30000','body_html'=>'nullable|string|max:120000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','focus_keyword'=>'nullable|string|max:120','poster_alt'=>'nullable|string|max:200','slug'=>'nullable|string|max:150','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
+        if(!empty($v['body_html'])){
+            $v['body_html']=AzzuraArticleHtml::clean($v['body_html']);
+            $v['body']=AzzuraArticleHtml::plain($v['body_html']);
+            if($v['body']===''||mb_strlen($v['body'])>30000)throw \Illuminate\Validation\ValidationException::withMessages(['body'=>'Isi artikel wajib diisi dan maksimal 30.000 karakter teks.']);
+        }else unset($v['body_html']);
+        unset($v['image'],$v['slug']);$v['poster']=self::saveImage($r)??($old['poster']??null);return $v;
     }
 }
 class AzzuraAdminGate {

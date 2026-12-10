@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 require_once base_path('app/Support/AzzuraCms.php');
+require_once base_path('app/Support/AzzuraArticleHtml.php');
 require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
@@ -117,12 +118,16 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/jamaah/{id}',function($id){$tx=AzzuraCheckout::query()->where('t.id',$id)->first();abort_unless($tx,404);return view('admin.panel',['page'=>'jamaah-detail','tx'=>$tx,'entries'=>DB::table('jamaah_payment_entries')->where('transaction_id',$id)->orderByDesc('id')->get()]);})->whereNumber('id');
     Route::post('/jamaah/{id}/payment',function(Request $r,$id){AzzuraCheckout::update($r,(int)$id);return redirect('/admin/jamaah/'.$id)->with('success','Riwayat pembayaran berhasil diperbarui.');})->whereNumber('id');
     Route::get('/content/article',function(){return view('admin.panel',['page'=>'list','rows'=>DB::table('cms_items')->where('kind','article')->orderByDesc('updated_at')->paginate(30)]);});
+    Route::post('/content/article/image',function(Request $r){
+        $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
+        return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r)]);
+    })->middleware('throttle:20,1,article-image');
     Route::get('/content/article/new',fn()=>view('admin.panel',['page'=>'edit','row'=>null,'p'=>[]]));
     Route::get('/content/article/{id}',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('admin.panel',['page'=>'edit','row'=>$row,'p'=>json_decode($row->payload,true)??[]]);})->whereNumber('id');
     Route::get('/content/article/{id}/preview',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('articles',['articles'=>[],'article'=>json_decode($row->payload,true),'preview'=>true]);})->whereNumber('id');
     Route::post('/content/article/{id?}',function(Request $r,$id=null){
         $row=$id?DB::table('cms_items')->where('kind','article')->where('id',$id)->first():null;abort_if($id&&!$row,404);
-        DB::transaction(function()use($r,$id,$row){$p=AzzuraCms::data($r,'article',$row?json_decode($row->payload,true):[]);$data=['payload'=>json_encode($p,JSON_UNESCAPED_UNICODE),'published'=>$r->boolean('published'),'updated_at'=>now()];if($id)DB::table('cms_items')->where('kind','article')->where('id',$id)->update($data);else DB::table('cms_items')->insert($data+['kind'=>'article','slug'=>substr(Str::slug($p['title'])?:'artikel',0,150).'-'.Str::lower(Str::random(6)),'created_at'=>now()]);});
+        DB::transaction(function()use($r,$id,$row){$p=AzzuraCms::data($r,'article',$row?json_decode($row->payload,true):[]);$data=['payload'=>json_encode($p,JSON_UNESCAPED_UNICODE),'published'=>$r->boolean('published'),'updated_at'=>now()];if($id)DB::table('cms_items')->where('kind','article')->where('id',$id)->update($data);else DB::table('cms_items')->insert($data+['kind'=>'article','slug'=>AzzuraCms::articleSlug($r,$p['title']),'created_at'=>now()]);});
         return redirect('/admin/content/article')->with('success','Artikel berhasil disimpan.');
     })->whereNumber('id');
     Route::post('/content/article/{id}/delete',function($id){DB::table('cms_items')->where('kind','article')->where('id',$id)->delete();return redirect('/admin/content/article')->with('success','Artikel dihapus.');})->whereNumber('id');

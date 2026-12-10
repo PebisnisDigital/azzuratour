@@ -1,0 +1,17 @@
+{
+  "name": "azzura-article-editor",
+  "private": true,
+  "scripts": {
+    "build:editor": "esbuild resources/js/article-editor.js --bundle --minify --target=es2018 --outfile=public/assets/article-editor.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.31.3",
+    "@tiptap/pm": "3.31.3",
+    "@tiptap/starter-kit": "3.31.3",
+    "@tiptap/extension-table": "3.31.3",
+    "@tiptap/extension-image": "3.31.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

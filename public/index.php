@@ -3,6 +3,7 @@
 // Serve only explicitly allowed public media files directly.
 if (PHP_SAPI === 'cli-server') {
     $uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/');
+    if ($uri === '/assets/article-editor.js' && is_file(__DIR__ . $uri)) { return false; }
     if ($uri === '/audio/allahu-yalamu.mp3' && is_file(__DIR__ . $uri)) {
         return false;
     }
