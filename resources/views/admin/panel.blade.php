@@ -191,7 +191,7 @@ close.addEventListener('click',closePopup);done.addEventListener('click',closePo
 <div class="seo-stats" id="seo-stats"></div>
 <div class="seo-checks" id="seo-checks"></div>
 <div class="seo-reminder"><strong>Tinjau manual sebelum publikasi</strong><p>Pastikan artikel akurat, bermanfaat, orisinal, dan sesuai kebutuhan calon jamaah. Penilaian otomatis tidak bisa memastikan kualitas faktual atau ranking Google.</p><a href="https://developers.google.com/search/docs/fundamentals/seo-starter-guide" target="_blank" rel="noopener noreferrer">Panduan Google Search Central ↗</a></div>
-<div class="seo-technical-placeholder"><strong>Google Technical SEO</strong><p class="muted">Belum tersedia · akan dihubungkan pada tahap integrasi Google.</p></div>
+@include('admin.article-technical-seo',['technical'=>AzzuraTechnicalSeo::viewData($row)])
 </aside></div>
 @endif
 </main><script>

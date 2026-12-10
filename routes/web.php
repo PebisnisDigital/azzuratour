@@ -10,6 +10,7 @@ require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
 require_once base_path('app/Support/AzzuraGoogleSeo.php');
+require_once base_path('app/Support/AzzuraTechnicalSeo.php');
 require_once base_path('app/Support/AzzuraPolicies.php');
 require_once base_path('app/Support/AzzuraDutaManual.php');
 require_once base_path('app/Support/AzzuraAffiliateCodes.php');
@@ -138,6 +139,7 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
         $result['preview']=AzzuraSeo::articleMetadata($v,$slug);
         return response()->json($result);
     })->middleware('throttle:120,1,article-seo-score');
+    Route::post('/content/article/{id}/technical-seo',fn(Request $r,$id)=>AzzuraTechnicalSeo::run($r,(int)$id))->whereNumber('id')->middleware('throttle:6,1,technical-seo');
     Route::post('/content/article/image',function(Request $r){
         $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
         return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r)]);

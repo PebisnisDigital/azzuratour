@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
-function check($ok,$label){if(!$ok)throw new RuntimeException($label);}
+function check($ok,$label){if(!$ok){fwrite(STDERR,'FAIL '.$label.PHP_EOL);exit(1);}}
+set_exception_handler(function(\Throwable $e){fwrite(STDERR,'FAIL '.$e->getMessage().PHP_EOL);exit(1);});
 check(AzzuraGoogleSeo::validProperty('sc-domain:azzuratour.com'),'domain');
 check(AzzuraGoogleSeo::validProperty('https://azzuratour.com/'),'prefix');
 check(!AzzuraGoogleSeo::validProperty('javascript:bad'),'bad property');
@@ -39,9 +40,9 @@ $row=DB::table('google_seo_settings')->where('id',1)->first();
 check(AzzuraGoogleSeo::state()['connected']&&$row->refresh_token!==$refresh&&Crypt::decryptString($row->refresh_token)===$refresh,'encrypted token after verified property');
 $count=count(Http::recorded());AzzuraGoogleSeo::callback(requestFor($session,['state'=>$query['state'],'code'=>'replay'],true));check(count(Http::recorded())===$count,'replay blocked');
 AzzuraGoogleSeo::testGsc(requestFor($session));check(AzzuraGoogleSeo::state()['gsc_checked']!==null,'mocked refresh and verify');
-Http::assertSent(fn($r)=>str_starts_with($r->url(),AzzuraGoogleSeo::PSI)&&$r['key']===$api);
-Http::assertSent(fn($r)=>$r->url()===AzzuraGoogleSeo::TOKEN&&$r['grant_type']==='authorization_code'&&isset($r['code_verifier']));
-Http::assertSent(fn($r)=>$r->url()===AzzuraGoogleSeo::TOKEN&&$r['grant_type']==='refresh_token');
+check(Http::recorded()->contains(fn($pair)=> (fn($r)=>str_starts_with($r->url(),AzzuraGoogleSeo::PSI)&&$r['key']===$api)($pair[0])),'PSI request');
+check(Http::recorded()->contains(fn($pair)=> (fn($r)=>$r->url()===AzzuraGoogleSeo::TOKEN&&$r['grant_type']==='authorization_code'&&isset($r['code_verifier']))($pair[0])),'OAuth code request');
+check(Http::recorded()->contains(fn($pair)=> (fn($r)=>$r->url()===AzzuraGoogleSeo::TOKEN&&$r['grant_type']==='refresh_token')($pair[0])),'OAuth refresh request');
 AzzuraGoogleSeo::disconnect(requestFor($session));check(!AzzuraGoogleSeo::state()['connected'],'disconnect');
 AzzuraGoogleSeo::removeGsc(requestFor($session));AzzuraGoogleSeo::removePsi(requestFor($session));check(!AzzuraGoogleSeo::state()['psi_saved']&&!AzzuraGoogleSeo::state()['secret_saved'],'remove secrets');
 echo "PASS property validation, role gates, encrypted secrets, simulated PSI and OAuth success, verified property, refresh, replay prevention, disconnect, removal\n";

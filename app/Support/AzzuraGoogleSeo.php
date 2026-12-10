@@ -36,6 +36,13 @@ class AzzuraGoogleSeo {
    return self::msg('Koneksi PageSpeed berhasil. Google mengembalikan hasil audit SEO.');
   }catch(\Throwable){return self::msg('PageSpeed tidak merespons. Ulangi tes atau periksa konfigurasi Google.',false);}
  }
+ public static function auditArticle(string $url,string $strategy):array {
+  $key=self::secret(self::row()->psi_key);if(!$key)throw new \RuntimeException('PageSpeed not configured');
+  // URL is assembled from the saved article and configured application origin, never a request parameter.
+  $res=self::http()->timeout(75)->get(self::PSI,['url'=>$url,'strategy'=>$strategy,'category'=>'seo','locale'=>'id','key'=>$key]);
+  $l=$res->json('lighthouseResult');if(!$res->successful()||!is_array($l))throw new \RuntimeException('PageSpeed unavailable');
+  return $l;
+ }
  public static function validProperty(string $p):bool{
   if(preg_match('/^sc-domain:[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,63}$/iD',$p))return true;
   if(!preg_match('~^https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?/(?:[A-Za-z0-9._%/-]*)$~D',str_replace('~','%7E',$p)))return false;
