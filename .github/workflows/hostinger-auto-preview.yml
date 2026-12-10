@@ -1,7 +1,7 @@
-name: Hostinger guarded auto-deployment preview
+name: Hostinger official-domain CI/CD
 on:
   push:
-    branches: [main, fix/hostinger-transfer-timeout]
+    branches: [main, handover/official-domain-cicd]
 permissions:
   contents: read
 concurrency:
@@ -84,6 +84,7 @@ jobs:
           test ! -e .env
           test ! -e .git
           test -f composer.lock
+          bash -n deploy/hostinger-switch-official.sh
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           composer audit --locked --no-dev
@@ -152,7 +153,7 @@ jobs:
           manifest="$(cd "$temp/app"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -d ' ' -f1)"
           [[ "$manifest" =~ ^[a-f0-9]{64}$ ]]
           echo "Release manifest prepared; files: $(find "$temp/app" -type f | wc -l)"
-          site="/home/$SSH_USER/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          site="/home/$SSH_USER/domains/azzuratour.com"
           root="$site/azzura-private"
           stage="$root/releases/.incoming-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           ssh_opts=(-T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT")
@@ -162,11 +163,13 @@ jobs:
           umask 077
           site="$1"; sha="$2"; stage="$3"
           root="$site/azzura-private"
-          test "$site" = "$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          test "$site" = "$HOME/domains/azzuratour.com"
           test -d "$root/releases" && test ! -L "$root" && test ! -L "$root/releases"
           test -f "$site/public_html/index.php" && test ! -L "$site/public_html/index.php"
-          grep -Fq 'Private preview' "$site/public_html/index.php"
-          grep -Fq 'Preview read-only:' "$site/public_html/index.php"
+          if ! grep -Fq 'AZZURA_OFFICIAL_LIVE' "$site/public_html/index.php"; then
+            grep -Fq 'Private preview' "$site/public_html/index.php"
+            grep -Fq 'Preview read-only:' "$site/public_html/index.php"
+          fi
           old="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$site/public_html/index.php")"
           [[ "$old" =~ ^[a-f0-9]{40}$ && "$old" != "$sha" ]]
           test -d "$root/releases/$old" && test ! -L "$root/releases/$old"
@@ -191,7 +194,7 @@ jobs:
           umask 077
           site="$1"; sha="$2"; stage="$3"; manifest="$4"; old="$5"
           root="$site/azzura-private"
-          test "$site" = "$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          test "$site" = "$HOME/domains/azzuratour.com"
           test -d "$stage" && test ! -L "$stage"
           cd "$stage"
           test ! -e .env && test ! -L .env
@@ -215,7 +218,7 @@ jobs:
           test ! -e "$dest" && test ! -L "$dest"
           mv "$stage" "$dest"
           echo 'PASS: release staged privately'
-          bash "$dest/deploy/hostinger-switch-preview.sh" "$sha"
+          bash "$dest/deploy/hostinger-switch-official.sh" "$sha"
           REMOTE
           )"
           ssh_remote "bash -c $(printf '%q' "$finish") -- $(printf '%q' "$site") $GITHUB_SHA $(printf '%q' "$stage") $manifest $old"
