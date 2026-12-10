@@ -1,0 +1,104 @@
+name: Activate protected Hostinger preview
+on:
+  push:
+    branches: [handover/hostinger-deploy-20261210]
+    paths: ['.github/workflows/hostinger-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      DB_PASSWORD: ${{ secrets.HOSTINGER_DB_PASSWORD }}
+      APP_KEY: ${{ secrets.HOSTINGER_APP_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure private app and activate password protected preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS DB_PASSWORD APP_KEY; do
+            [[ -n "${!key}" ]] || { echo "Missing required setting: $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          umask 077
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          mkdir "$temp/payload"
+          cp deploy/hostinger-configure.php deploy/hostinger-preview-index.php "$temp/payload/"
+          python3 -c 'import os,json,base64; print(json.dumps({k:base64.b64encode(os.environ[v].encode()).decode() for k,v in [("db","DB_PASSWORD"),("key","APP_KEY")]}))' > "$temp/payload/config.json"
+          remote="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          site="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          private="$site/azzura-private"
+          app="$private/releases/920ed2f7aa37af8c1b6dae5365500b3001c8d85b"
+          pub="$site/public_html"
+          test -d "$pub" && test ! -L "$pub" && test -f "$app/vendor/autoload.php"
+          test ! -e "$private/preview-password"
+          while IFS= read -r -d '' f; do
+            case "$(basename "$f")" in
+              index.php|index.html|default.php|default.html|.htaccess|.well-known) ;;
+              *) echo 'STOP: unexpected existing public files; review before activation'; exit 2;;
+            esac
+          done < <(find "$pub" -mindepth 1 -maxdepth 1 -print0)
+          tmp="$(mktemp -d "$private/.preview-XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          tar -xf - -C "$tmp"
+          php "$tmp/hostinger-configure.php" "$app" < "$tmp/config.json"
+          rm -f "$tmp/config.json"
+          cd "$app"
+          php artisan migrate:status > "$tmp/migrations"
+          if grep -qi 'Pending' "$tmp/migrations"; then echo 'STOP: pending schema changes require review'; exit 3; fi
+          echo 'PASS: existing migration history is current'
+          php -r 'require "vendor/autoload.php"; $app=require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $n=Illuminate\Support\Facades\DB::table("portal_admin_accounts")->where("enabled",true)->whereNotNull("password_hash")->where("role","superadmin")->count(); echo "Active named superadmins: ".$n.PHP_EOL; if (!$n) echo "NOTICE: legacy admin credentials may be required".PHP_EOL;'
+          php artisan view:cache
+          php -l "$tmp/hostinger-preview-index.php"
+          php -r 'echo bin2hex(random_bytes(18)),PHP_EOL;' > "$private/preview-password"
+          chmod 600 "$private/preview-password"
+          mkdir "$tmp/public"
+          rsync -a "$app/public/" "$tmp/public/"
+          cp "$tmp/hostinger-preview-index.php" "$tmp/public/index.php"
+          printf '%s\n' 'DirectoryIndex index.php' '<IfModule mod_rewrite.c>' 'RewriteEngine On' 'RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]' 'RewriteCond %{REQUEST_FILENAME} !-d' 'RewriteCond %{REQUEST_FILENAME} !-f' 'RewriteRule ^ index.php [L]' '</IfModule>' '<IfModule mod_autoindex.c>' 'Options -Indexes' '</IfModule>' > "$tmp/public/.htaccess"
+          find "$tmp/public" -type d -exec chmod 755 {} +
+          find "$tmp/public" -type f -exec chmod 644 {} +
+          old="$(mktemp -d "$private/preview-original-public-XXXXXX")"
+          for name in index.php index.html default.php default.html .htaccess; do
+            if test -e "$pub/$name" || test -L "$pub/$name"; then mv "$pub/$name" "$old/"; fi
+          done
+          rsync -a --exclude='.well-known/' "$tmp/public/" "$pub/"
+          echo 'PASS: public-only assets and protected entry point published'
+          url=https://rainy-lavenderblush-gazelle-28.hostingersite.com
+          code="$(curl -sS --max-time 25 -o /dev/null -w '%{http_code}' "$url/")"
+          [[ "$code" == 401 ]] || { echo "STOP: preview unauthenticated response $code; review"; exit 4; }
+          echo 'PASS: unauthenticated preview blocked'
+          printf 'user = "azzura-preview:%s"\n' "$(cat "$private/preview-password")" > "$tmp/curl-config"
+          for path in / /program /artikel /admin/login /up; do
+            code="$(curl -sS --config "$tmp/curl-config" --max-time 25 -D "$tmp/headers" -o "$tmp/body" -w '%{http_code}' "$url$path")"
+            [[ "$code" == 200 ]] || { echo "STOP: preview $path HTTP $code"; exit 5; }
+            grep -qi '^X-Robots-Tag:.*noindex' "$tmp/headers"
+            echo "PASS: $path HTTP 200 and noindex"
+          done
+          for path in /.env /composer.json /vendor/autoload.php /azzura-private/preview-password; do
+            code="$(curl -sS --config "$tmp/curl-config" --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 403 || "$code" == 404 ]] || { echo "STOP: unexpected private path response $code"; exit 6; }
+          done
+          echo 'PASS: sensitive paths not served'
+          echo 'PASS: protected preview activated; business writes not enabled'
+          REMOTE
+          )"
+          tar -cf - -C "$temp/payload" . | ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$remote")"
