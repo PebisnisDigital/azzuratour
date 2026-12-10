@@ -1,0 +1,75 @@
+name: Prepare official domain private Laravel release
+on:
+  push:
+    branches: [handover/official-private-stage]
+    paths: ['.github/workflows/hostinger-official-private-stage.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Copy verified release privately and validate official configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          script="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          sha=ea4ec45b955f96cc7e7ca21ffc8ad52a315694cf
+          preview="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          site="$HOME/domains/azzuratour.com"
+          source="$preview/azzura-private/releases/$sha"
+          root="$site/azzura-private"
+          test -d "$site/public_html" && test ! -L "$site" && test ! -L "$site/public_html"
+          test ! -e "$root" && test ! -L "$root"
+          active="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$preview/public_html/index.php")"
+          [[ "$active" == "$sha" ]]
+          test -d "$source" && test ! -L "$source" && test -f "$source/.env" && test ! -L "$source/.env"
+          grep -Fxq 'APP_URL="https://rainy-lavenderblush-gazelle-28.hostingersite.com"' "$source/.env"
+          grep -Fxq 'AZZURA_INDEX_PUBLIC="false"' "$source/.env"
+          stage="$(mktemp -d "$site/.azzura-private-incoming-XXXXXX")"
+          trap 'rm -rf "$stage"' EXIT
+          mkdir -p "$stage/releases/$sha" "$stage/backups"
+          dest="$stage/releases/$sha"
+          rsync -a --exclude='/.env' --exclude='/storage/framework/' --exclude='/storage/logs/' --exclude='/bootstrap/cache/*.php' "$source/" "$dest/"
+          if find "$dest" -type l -print -quit | grep -q .; then echo 'STOP: unexpected symbolic link'; exit 2; fi
+          mkdir -p "$dest/storage/framework/"{cache,sessions,views} "$dest/storage/logs" "$dest/bootstrap/cache"
+          sed 's@^APP_URL="https://rainy-lavenderblush-gazelle-28.hostingersite.com"$@APP_URL="https://azzuratour.com"@' "$source/.env" > "$dest/.env"
+          chmod 600 "$dest/.env"
+          grep -Fxq 'APP_URL="https://azzuratour.com"' "$dest/.env"
+          grep -Fxq 'AZZURA_INDEX_PUBLIC="false"' "$dest/.env"
+          echo 'PASS: official URL configured privately; noindex retained'
+          cd "$dest"
+          php artisan migrate:status > "$stage/migration-status"
+          if grep -qi Pending "$stage/migration-status"; then echo 'STOP: pending migrations'; exit 3; fi
+          php artisan view:cache >/dev/null
+          php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); if(config("app.url")!=="https://azzuratour.com"||config("app.debug")||filter_var(env("AZZURA_INDEX_PUBLIC"),FILTER_VALIDATE_BOOLEAN))exit(1); $d=Illuminate\Support\Facades\DB::connection(); if($d->getDatabaseName()!=="u776350088_azzuratour")exit(2); echo "PASS: official Laravel config and database connection verified".PHP_EOL; echo "Admin account count: ".$d->table("portal_admin_accounts")->count().PHP_EOL;'
+          echo 'PASS: migration history and Blade templates verified'
+          test -f public/index.php && test -s public/assets/article-editor.js
+          rm -f "$stage/migration-status"
+          mv "$stage" "$root"
+          echo 'PASS: official private release prepared; public_html and DNS not changed'
+          REMOTE
+          )"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$script")"
