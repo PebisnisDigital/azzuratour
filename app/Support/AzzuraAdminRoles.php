@@ -14,6 +14,7 @@ class AzzuraAdminRoles {
   if(!isset(self::ROLES[$role]))return false;
   if($path==='admin'||$path==='admin/logout')return true;
   if($role==='superadmin')return true;
+  if($path==='admin/seo-integrations'||str_starts_with($path,'admin/seo-integrations/'))return false;
   if($path==='admin/admins'||str_starts_with($path,'admin/admins/'))return false;
   if($role==='admin')return true;
   return match($role){
