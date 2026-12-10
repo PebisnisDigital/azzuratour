@@ -80,10 +80,7 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/analytics',fn()=>view('admin.panel',['page'=>'analytics','analyticsSettings'=>AzzuraWebAnalytics::settings()]));
     Route::get('/analytics/live',fn(Request $r)=>response()->json(AzzuraWebAnalytics::data((int)$r->query('days',7)))->header('Cache-Control','no-store, private'))->middleware('throttle:60,1,analytics-dashboard');
     Route::post('/analytics/settings',function(Request $r){AzzuraWebAnalytics::save($r);return redirect('/admin/analytics#tracking-settings')->with('success','Pengaturan analytics tersimpan.');});
-    Route::get('/',function(){
-        $base=DB::table('cms_items')->where('kind','article');
-        return view('admin.panel',['page'=>'dashboard','total'=>(clone $base)->count(),'published'=>(clone $base)->where('published',true)->count(),'draft'=>(clone $base)->where('published',false)->count(),'rows'=>(clone $base)->orderByDesc('updated_at')->limit(5)->get()]);
-    });
+    Route::get('/',fn()=>redirect('/admin/content/article'));
     Route::post('/logout',function(Request $r){$r->session()->invalidate();$r->session()->regenerateToken();return redirect('/admin/login');});
     Route::get('/affiliate',fn()=>view('admin.panel',['page'=>'affiliate','accounts'=>AzzuraDutaManual::query()->orderByDesc('a.id')->paginate(30)]));
     Route::get('/affiliate/commissions',fn()=>view('admin.panel',['page'=>'affiliate-commissions','policy'=>AzzuraFinance::policy(),'programs'=>AzzuraCommissionAdmin::programs()]));
@@ -117,7 +114,10 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::post('/checkout',function(Request $r){$id=AzzuraCheckout::create($r);return redirect('/admin/jamaah/'.$id)->with('success','Checkout manual berhasil disimpan.');});
     Route::get('/jamaah/{id}',function($id){$tx=AzzuraCheckout::query()->where('t.id',$id)->first();abort_unless($tx,404);return view('admin.panel',['page'=>'jamaah-detail','tx'=>$tx,'entries'=>DB::table('jamaah_payment_entries')->where('transaction_id',$id)->orderByDesc('id')->get()]);})->whereNumber('id');
     Route::post('/jamaah/{id}/payment',function(Request $r,$id){AzzuraCheckout::update($r,(int)$id);return redirect('/admin/jamaah/'.$id)->with('success','Riwayat pembayaran berhasil diperbarui.');})->whereNumber('id');
-    Route::get('/content/article',function(){return view('admin.panel',['page'=>'list','rows'=>DB::table('cms_items')->where('kind','article')->orderByDesc('updated_at')->paginate(30)]);});
+    Route::get('/content/article',function(){
+        $base=DB::table('cms_items')->where('kind','article');
+        return view('admin.panel',['page'=>'list','total'=>(clone $base)->count(),'published'=>(clone $base)->where('published',true)->count(),'draft'=>(clone $base)->where('published',false)->count(),'rows'=>(clone $base)->orderByDesc('updated_at')->paginate(30)]);
+    });
     Route::post('/content/article/image',function(Request $r){
         $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
         return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r)]);

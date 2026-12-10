@@ -24,7 +24,7 @@ class AzzuraAdminRoles {
    default=>false
   };
  }
- public static function landing(?string $role):string{return match($role){'marketing'=>'/admin/analytics','finance'=>'/admin/jamaah','affiliate'=>'/admin/affiliate','editor'=>'/admin/content/article',default=>'/admin'};}
+ public static function landing(?string $role):string{return match($role){'marketing'=>'/admin/analytics','finance'=>'/admin/jamaah','affiliate'=>'/admin/affiliate','editor'=>'/admin/content/article',default=>'/admin/content/article'};}
  public static function rows(){return DB::table('portal_admin_accounts')->select('id','name','email','role','enabled','created_at','updated_at')->selectRaw('CASE WHEN password_hash IS NULL THEN 0 ELSE 1 END as activated')->orderBy('id')->get();}
  public static function audit(){return DB::table('portal_admin_audit as l')->leftJoin('portal_admin_accounts as a','a.id','=','l.actor_id')->leftJoin('portal_admin_accounts as t','t.id','=','l.target_id')->select('l.*','a.name as actor','t.name as target')->orderByDesc('l.id')->limit(30)->get();}
  private static function authorize(Request $r):void{abort_unless(self::role($r)==='superadmin',403);}

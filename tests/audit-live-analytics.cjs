@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
  const base='http://127.0.0.1:8080',admin=await b.newPage(),guest=await b.newPage(),denied=await b.newPage();
  const errors=[];[admin,guest,denied].forEach(p=>p.on('pageerror',e=>errors.push(e.message)));
- await admin.goto(base+'/admin/login');await admin.locator('input[name=email]').fill('audit@example.invalid');await admin.locator('input[name=password]').fill('audit-only-not-production');await admin.locator('button[type=submit],button').first().click();await admin.waitForURL('**/admin');
+ await admin.goto(base+'/admin/login');await admin.locator('input[name=email]').fill('audit@example.invalid');await admin.locator('input[name=password]').fill('audit-only-not-production');await admin.locator('button[type=submit],button').first().click();await admin.waitForURL('**/admin/content/article');
  await admin.goto(base+'/admin/analytics');
  const stats=async()=>admin.evaluate(async()=>{const r=await fetch('/admin/analytics/live?days=7',{headers:{Accept:'application/json'}});if(!r.ok)throw Error('stats '+r.status);return r.json()});
  let d=await stats();assert.equal(d.active,0);assert.equal(d.today_views,0);assert.equal(d.jamaah,0);

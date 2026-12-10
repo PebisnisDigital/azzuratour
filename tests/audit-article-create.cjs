@@ -6,11 +6,11 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await p.goto(base+'/admin/content/article/new');assert.equal(new URL(p.url()).pathname,'/admin/login');
  await p.locator('#email').fill(process.env.AZZURA_ADMIN_EMAIL);
  await p.locator('#password').fill(process.env.AZZURA_ADMIN_PASSWORD);
- await p.locator('button[type=submit]').click();await p.waitForURL('**/admin');
+ await p.locator('button[type=submit]').click();await p.waitForURL('**/admin/content/article');
  const button=p.locator('.article-create');
  assert.ok(await button.isVisible());const r=await button.boundingBox();assert.ok(r.height>=44&&r.x>=0&&r.x+r.width<=390);
  await button.click();await p.waitForURL('**/admin/content/article/new');
- await p.locator('#title').fill('Audit artikel sementara');await p.locator('#description').fill('Pengujian draft pada database terpisah');await p.locator('#body').fill('Artikel khusus pengujian. Tidak akan diterbitkan ke website klien.');
+ await p.locator('#title').fill('Audit artikel sementara');await p.locator('#description').fill('Pengujian draft pada database terpisah');await p.locator('.tiptap').waitFor();await p.locator('.tiptap').fill('Artikel khusus pengujian. Tidak akan diterbitkan ke website klien.');
  await p.getByRole('button',{name:'Simpan Artikel'}).click();await p.waitForURL('**/admin/content/article');
  const row=p.locator('tr').filter({hasText:'Audit artikel sementara'});assert.ok(await row.isVisible());assert.ok((await row.textContent()).includes('Draft'));
  await row.getByRole('link',{name:'Edit',exact:true}).click();
