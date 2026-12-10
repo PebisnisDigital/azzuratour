@@ -95,8 +95,18 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::post('/affiliate/locks/change',function(Request $r){AzzuraReferral::changeLock($r);return redirect('/admin/affiliate/locks')->with('success','Perubahan lock tercatat di riwayat audit.');});
     Route::get('/affiliate/new',fn()=>view('admin.panel',['page'=>'affiliate-edit','account'=>null]));
     Route::get('/affiliate/{id}',function($id){$account=AzzuraDutaManual::query()->where('a.id',$id)->first();abort_unless($account,404);return view('admin.panel',['page'=>'affiliate-edit','account'=>$account]);})->whereNumber('id');
-    Route::post('/affiliate/{id?}',function(Request $r,$id=null){$id=AzzuraDutaManual::save($r,$id?(int)$id:null);return redirect('/admin/affiliate/'.$id)->with('success','Akun affiliate berhasil disimpan.');})->where('id','[0-9]+');
-    Route::post('/affiliate/{id}/magic',function($id){$link=AzzuraDutaManual::issue((int)$id);return redirect('/admin/affiliate/'.$id)->with('magic_link',$link)->with('success','Magic link baru dibuat. Salin atau kirim sekarang. Link lama dan sesi lama tidak berlaku.');})->whereNumber('id')->middleware('throttle:15,1');
+    Route::post('/affiliate/{id?}',function(Request $r,$id=null){
+        $new=$id===null;
+        [$saved,$link]=DB::transaction(function()use($r,$id,$new){
+            $saved=AzzuraDutaManual::save($r,$id?(int)$id:null);
+            $link=$new&&$r->boolean('enabled')?AzzuraDutaManual::issue($saved):null;
+            return [$saved,$link];
+        });
+        $response=redirect('/admin/affiliate/'.$saved)->with('success',$link?'Affiliate berhasil didaftarkan. Magic link siap dikirim.':($new?'Affiliate berhasil didaftarkan. Aktifkan akun untuk membuat magic link.':'Akun affiliate berhasil disimpan.'));
+        if($link)$response->with('magic_link',$link)->with('magic_account_id',$saved);
+        return $response;
+    })->where('id','[0-9]+');
+    Route::post('/affiliate/{id}/magic',function($id){$link=AzzuraDutaManual::issue((int)$id);return redirect('/admin/affiliate/'.$id)->with('magic_link',$link)->with('magic_account_id',(int)$id)->with('success','Magic link baru dibuat. Salin atau kirim sekarang. Link lama dan sesi lama tidak berlaku.');})->whereNumber('id')->middleware('throttle:15,1');
     Route::get('/affiliate/withdrawals',function(Request $r){$status=$r->query('status','all');if(!in_array($status,['all','pending','approved','rejected','paid'],true))$status='all';$query=AzzuraFinance::withdrawalQuery();if($status!=='all')$query->where('w.status',$status);$totals=DB::table('commission_withdrawals')->selectRaw('status, SUM(amount) as total, COUNT(*) as count')->groupBy('status')->get()->keyBy('status');return view('admin.panel',['page'=>'withdrawals','withdrawals'=>$query->orderByDesc('w.id')->paginate(25)->withQueryString(),'status'=>$status,'totals'=>$totals]);});
     Route::get('/affiliate/withdrawals/{id}',function($id){$withdrawal=AzzuraFinance::withdrawalQuery()->where('w.id',$id)->first();abort_unless($withdrawal,404);return view('admin.panel',['page'=>'withdrawal-detail','withdrawal'=>$withdrawal,'balance'=>AzzuraFinance::balance((int)$withdrawal->affiliate_id),'events'=>DB::table('commission_withdrawal_events')->where('withdrawal_id',$id)->orderBy('id')->get()]);})->whereNumber('id');
     Route::post('/affiliate/withdrawals/{id}',function(Request $r,$id){AzzuraFinance::updateWithdrawal($r,(int)$id);return redirect('/admin/affiliate/withdrawals/'.$id)->with('success','Status pencairan berhasil diperbarui.');})->whereNumber('id');

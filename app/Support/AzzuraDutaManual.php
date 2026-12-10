@@ -18,7 +18,11 @@ class AzzuraDutaManual {
   return $v;
  }
  public static function save(Request $r,?int $id=null):int {
-  $v=$r->validate(['name'=>'required|string|max:100','whatsapp'=>'required|string|max:24','email'=>'required|email|max:150','code'=>'nullable|string|regex:/^[a-z0-9][a-z0-9-]{2,31}$/','city'=>'nullable|string|max:100','admin_note'=>'nullable|string|max:2000','confirmed'=>'accepted']);
+  $rawCode=$r->input('code');
+  if(is_string($rawCode))$r->merge(['code'=>trim($rawCode)===''?null:strtolower(trim($rawCode))]);
+  $v=$r->validate(['name'=>'required|string|max:100','whatsapp'=>'required|string|max:24','email'=>'required|email|max:150','code'=>'nullable|string|regex:/^[a-z0-9][a-z0-9-]{2,31}$/D','city'=>'nullable|string|max:100','admin_note'=>'nullable|string|max:2000','confirmed'=>'accepted'],[
+   'name.required'=>'Nama lengkap wajib diisi.','whatsapp.required'=>'Nomor WhatsApp wajib diisi.','email.required'=>'Email wajib diisi.','email.email'=>'Masukkan alamat email yang valid.','code.regex'=>'Kode affiliate harus 3–32 karakter: huruf, angka, atau tanda hubung. Karakter pertama wajib huruf atau angka. Huruf kapital otomatis menjadi huruf kecil.','confirmed.accepted'=>'Centang persetujuan affiliate sebelum menyimpan data.'
+  ]);
   $phone=self::phone($v['whatsapp']);$email=strtolower(trim($v['email']));
   return DB::transaction(function()use($r,$v,$phone,$email,$id){
    $old=$id?DB::table('affiliate_accounts')->where('id',$id)->lockForUpdate()->first():null;
