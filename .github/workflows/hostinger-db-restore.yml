@@ -1,0 +1,78 @@
+name: Hostinger controlled database restore
+on:
+  push:
+    branches: [handover/hostinger-deploy-20261210]
+    paths: ['.github/workflows/hostinger-db-restore.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-db-restore
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      DB_PASSWORD: ${{ secrets.HOSTINGER_DB_PASSWORD }}
+    steps:
+      - name: Restore verified backup to empty Azzura target only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS DB_PASSWORD; do
+            [[ -n "${!key}" ]] || { echo "Missing required setting: $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          remote="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          IFS= read -r MYSQL_PWD
+          test -n "$MYSQL_PWD"
+          export MYSQL_PWD
+          backup="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com/azzura-private/backups/azzuratour.sql.gz"
+          test -f "$backup" && test ! -L "$backup"
+          printf '%s  %s\n' dd4f689e4fcfe93a43af3dafd3be7f0ba8668836563e4481461b0f753c8921e2 "$backup" | sha256sum -c -
+          gzip -t "$backup"
+          echo 'PASS: backup checksum and gzip'
+          db=u776350088_azzuratour
+          user=u776350088_azzura_admin
+          mysql_cmd=(mysql --host=localhost --port=3306 --user="$user" --database="$db" --default-character-set=utf8mb4 --local-infile=0 --batch --skip-column-names)
+          count="$("${mysql_cmd[@]}" -e 'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()')"
+          [[ "$count" == 0 ]] || { echo 'STOP: target is not empty; no import attempted'; exit 2; }
+          expected="$(gzip -dc "$backup" | awk '/^CREATE TABLE `/{split($0,a,"`"); print a[2]}' | LC_ALL=C sort -u)"
+          [[ -n "$expected" ]] || { echo 'STOP: backup schema not found'; exit 3; }
+          if gzip -dc "$backup" | grep -Ei '^[[:space:]]*(USE[[:space:]]|CREATE[[:space:]]+DATABASE|DROP[[:space:]]+(DATABASE|TABLE))' >/dev/null; then
+            echo 'STOP: unexpected database selection or destructive statements in dump'; exit 3
+          fi
+          log="$(mktemp)"
+          trap 'rm -f "$log"; unset MYSQL_PWD' EXIT
+          if ! gzip -dc "$backup" | "${mysql_cmd[@]}" --binary-mode > /dev/null 2>"$log"; then
+            echo 'STOP: import failed; target may be partially populated. No automatic retry or deletion.'
+            sed -nE 's/^(ERROR [0-9]+ \([A-Z0-9]+\) at line [0-9]+):.*/\1/p' "$log" | head -n 5
+            exit 4
+          fi
+          actual="$("${mysql_cmd[@]}" -e 'SELECT TABLE_NAME FROM information_schema.tables WHERE table_schema=DATABASE() AND TABLE_TYPE="BASE TABLE"' | LC_ALL=C sort -u)"
+          [[ "$actual" == "$expected" ]] || { echo 'STOP: restored table inventory differs from backup'; exit 5; }
+          echo "PASS: restored table inventory matches dump"
+          echo "Restored table count: $(printf '%s\n' "$actual" | wc -l)"
+          for t in migrations cms_items cms_media affiliate_accounts jamaah_transactions jamaah_payment_entries commission_withdrawals; do
+            if printf '%s\n' "$actual" | grep -Fxq "$t"; then
+              n="$("${mysql_cmd[@]}" -e "SELECT COUNT(*) FROM \`$t\`")"
+              echo "$t rows: $n"
+            fi
+          done
+          echo 'PASS: controlled target import completed; source untouched'
+          REMOTE
+          )"
+          printf '%s\n' "$DB_PASSWORD" | ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$remote")"
