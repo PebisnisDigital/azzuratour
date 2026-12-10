@@ -75,6 +75,18 @@ Route::get('/akses/pemulihan-admin',fn()=>response()->view('portal.reset-admin')
 Route::post('/akses/pemulihan-admin',[AzzuraPortalAccounts::class,'resetPassword'])->middleware('throttle:5,1,portal-reset');
 Route::get('/admin/login',function(Request $r){if(AzzuraPortalAccounts::validSession($r))return redirect('/admin');return response()->view('admin.login',['configured'=>AzzuraPortalAccounts::configured()])->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');});
 Route::post('/admin/login',[AzzuraPortalAccounts::class,'login'])->middleware('throttle:5,1,admin-login');
+// Internal guide, outside the /admin prefix so the requested URL remains stable.
+Route::get('/panduan-admin',function(Request $r){
+    $guideRole=AzzuraAdminRoles::role($r);
+    if(!isset(AzzuraAdminRoles::ROLES[$guideRole])){
+        // Preserve any historical referral using this slug; new registrations reserve it.
+        if(AzzuraAffiliateCodes::account('panduan-admin'))return AzzuraAffiliateCodes::visit($r,'panduan-admin');
+        return redirect('/admin/login')->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow');
+    }
+    $guides=array_values(array_filter(require resource_path('admin-guide.php'),fn($g)=>in_array($g['id'],['mulai','website'],true)||AzzuraAdminRoles::allows($guideRole,$g['permission']??parse_url($g['url'],PHP_URL_PATH),$g['method']??'GET')));
+    $groups=collect($guides)->groupBy('group');
+    return response()->view('admin.guide',compact('guideRole','guides','groups'))->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','same-origin');
+});
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/admins',fn()=>view('admin.panel',['page'=>'admins','adminRows'=>AzzuraAdminRoles::rows(),'adminAudit'=>AzzuraAdminRoles::audit()]));
     Route::post('/admins',fn(Request $r)=>redirect('/admin/admins')->with('admin_invite',AzzuraAdminRoles::create($r))->with('success','Undangan admin berhasil dibuat.'));
