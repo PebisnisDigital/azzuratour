@@ -1,0 +1,51 @@
+name: Hostinger MySQL read-only verification
+on:
+  push:
+    branches: [handover/hostinger-deploy-20261210]
+    paths: ['.github/workflows/hostinger-db-check.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+      DB_PASSWORD: ${{ secrets.HOSTINGER_DB_PASSWORD }}
+    steps:
+      - name: Verify target database credentials and empty schema
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS DB_PASSWORD; do
+            [[ -n "${!key}" ]] || { echo "Missing required setting: $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          script="$(cat <<'PHP'
+          try {
+            $password = stream_get_contents(STDIN);
+            $pdo = new PDO('mysql:host=localhost;port=3306;dbname=u776350088_azzuratour;charset=utf8mb4', 'u776350088_azzura_admin', $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            unset($password);
+            echo "PASS: target MySQL authentication\n";
+            $count = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")->fetchColumn();
+            echo "Target database tables: ".$count."\n";
+            if ($count !== 0) { echo "STOP: target database is not empty; review before migration\n"; exit(2); }
+            echo "PASS: target schema is empty and ready for controlled import\n";
+            echo "Database server version: ".$pdo->query('SELECT VERSION()')->fetchColumn()."\n";
+          } catch (Throwable $e) {
+            echo "FAIL: target MySQL connection or query failed (details withheld)\n";
+            exit(1);
+          }
+          PHP
+          )"
+          printf '%s' "$DB_PASSWORD" | ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "php -r $(printf '%q' "$script")"
