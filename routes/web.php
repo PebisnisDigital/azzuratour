@@ -5,6 +5,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 require_once base_path('app/Support/AzzuraCms.php');
 require_once base_path('app/Support/AzzuraArticleHtml.php');
+require_once base_path('app/Support/AzzuraContentSeo.php');
 require_once base_path('app/Support/AzzuraFinance.php');
 require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
@@ -118,6 +119,10 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
         $base=DB::table('cms_items')->where('kind','article');
         return view('admin.panel',['page'=>'list','total'=>(clone $base)->count(),'published'=>(clone $base)->where('published',true)->count(),'draft'=>(clone $base)->where('published',false)->count(),'rows'=>(clone $base)->orderByDesc('updated_at')->paginate(30)]);
     });
+    Route::post('/content/article/seo-score',function(Request $r){
+        $v=$r->validate(['title'=>'nullable|string|max:180','seo_title'=>'nullable|string|max:180','description'=>'nullable|string|max:300','focus_keyword'=>'nullable|string|max:120','slug'=>'nullable|string|max:150','body'=>'nullable|string|max:30000','body_html'=>'nullable|string|max:120000','poster_alt'=>'nullable|string|max:200','has_poster'=>'nullable|boolean']);
+        return response()->json(AzzuraContentSeo::analyze($v,(string)($v['slug']??''),$r->boolean('has_poster')));
+    })->middleware('throttle:120,1,article-seo-score');
     Route::post('/content/article/image',function(Request $r){
         $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
         return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r)]);
@@ -127,7 +132,15 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/content/article/{id}/preview',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('articles',['articles'=>[],'article'=>json_decode($row->payload,true),'preview'=>true]);})->whereNumber('id');
     Route::post('/content/article/{id?}',function(Request $r,$id=null){
         $row=$id?DB::table('cms_items')->where('kind','article')->where('id',$id)->first():null;abort_if($id&&!$row,404);
-        DB::transaction(function()use($r,$id,$row){$p=AzzuraCms::data($r,'article',$row?json_decode($row->payload,true):[]);$data=['payload'=>json_encode($p,JSON_UNESCAPED_UNICODE),'published'=>$r->boolean('published'),'updated_at'=>now()];if($id)DB::table('cms_items')->where('kind','article')->where('id',$id)->update($data);else DB::table('cms_items')->insert($data+['kind'=>'article','slug'=>AzzuraCms::articleSlug($r,$p['title']),'created_at'=>now()]);});
+        DB::transaction(function()use($r,$id,$row){
+            $p=AzzuraCms::data($r,'article',$row?json_decode($row->payload,true):[]);
+            $slug=$row?$row->slug:AzzuraCms::articleSlug($r,$p['title']);
+            $result=AzzuraContentSeo::analyze($p,$slug);
+            $p['content_seo']=['score'=>$result['score'],'version'=>$result['version']];
+            $data=['payload'=>json_encode($p,JSON_UNESCAPED_UNICODE),'published'=>$r->boolean('published'),'updated_at'=>now()];
+            if($id)DB::table('cms_items')->where('kind','article')->where('id',$id)->update($data);
+            else DB::table('cms_items')->insert($data+['kind'=>'article','slug'=>$slug,'created_at'=>now()]);
+        });
         return redirect('/admin/content/article')->with('success','Artikel berhasil disimpan.');
     })->whereNumber('id');
     Route::post('/content/article/{id}/delete',function($id){DB::table('cms_items')->where('kind','article')->where('id',$id)->delete();return redirect('/admin/content/article')->with('success','Artikel dihapus.');})->whereNumber('id');
