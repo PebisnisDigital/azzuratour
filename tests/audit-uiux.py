@@ -6,7 +6,7 @@ assert os.environ.get('DB_DATABASE')=='azzura_audit'
 base='http://127.0.0.1:8080'
 out=Path('audit-screenshots');out.mkdir(exist_ok=True)
 pages=[('home','/'),('program','/program'),('detail','/program/nisfu-syaban'),('about','/tentang-kami'),('articles','/artikel'),('contact','/kontak'),('affiliate','/daftar-affiliate'),('cookie','/privasi-cookie'),('magic','/duta/masuk')]
-admins=[('admin','/admin'),('admin-article','/admin/content/article'),('admin-affiliate','/admin/affiliate'),('admin-commission','/admin/affiliate/commissions'),('admin-program','/admin/affiliate/programs'),('admin-lock','/admin/affiliate/locks'),('admin-checkout','/admin/checkout'),('admin-jamaah','/admin/jamaah'),('admin-withdrawals','/admin/affiliate/withdrawals')]
+admins=[('admin','/admin/content/article'),('admin-editor','/admin/content/article/new'),('admin-seo','/admin/content/article/seo-dashboard'),('admin-google','/admin/seo-integrations'),('admin-analytics','/admin/analytics'),('admin-article','/admin/content/article'),('admin-affiliate','/admin/affiliate'),('admin-commission','/admin/affiliate/commissions'),('admin-program','/admin/affiliate/programs'),('admin-lock','/admin/affiliate/locks'),('admin-checkout','/admin/checkout'),('admin-jamaah','/admin/jamaah'),('admin-withdrawals','/admin/affiliate/withdrawals')]
 metrics=r"""() => {
  const vis=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'};
  const txt=e=>(e.innerText||e.getAttribute('aria-label')||e.getAttribute('title')||'').trim().replace(/\s+/g,' ').slice(0,80);
@@ -111,7 +111,7 @@ with sync_playwright() as p:
     duta.wait_for_url(base+'/duta',timeout=10000)
     for w,h in [(390,844),(768,1024),(1366,900)]:
         capture(duta,'duta','/duta',w,h)
-    assert len(records)==81, len(records)
+    assert len(records)==93, len(records)
     assert all(r['status']==200 and r['scrollWidth']<=r['width']+1 and not r['errors'] for r in records), 'responsive audit regression'
     browser.close()
 (out/'metrics.json').write_text(json.dumps(records,indent=2))
