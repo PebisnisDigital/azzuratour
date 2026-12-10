@@ -40,7 +40,7 @@ jobs:
           root="$site/azzura-private"
           pub="$site/public_html"
           sha="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$pub/index.php")"
-          [[ "$sha" == 5f76641030eb61d67568505ce57013ae1861fbda ]] || { echo 'STOP: expected main release is not active'; exit 2; }
+          [[ "$sha" == ea4ec45b955f96cc7e7ca21ffc8ad52a315694cf ]] || { echo 'STOP: expected main release is not active'; exit 2; }
           echo 'PASS: exact main release active'
           work="$(mktemp -d "$root/.final-audit-XXXXXX")"
           trap 'rm -rf "$work"' EXIT
