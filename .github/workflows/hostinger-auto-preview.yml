@@ -1,0 +1,181 @@
+name: Hostinger guarded auto-deployment preview
+on:
+  push:
+    branches: [main, handover/hostinger-auto-preview]
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: audit_only_password
+          MYSQL_DATABASE: azzura_audit
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8080
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: azzura_audit
+      DB_USERNAME: root
+      DB_PASSWORD: audit_only_password
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: 'false'
+      CACHE_STORE: array
+      LOG_CHANNEL: stderr
+      AZZURA_ADMIN_EMAIL: audit@example.invalid
+      AZZURA_ADMIN_PASSWORD: audit-only-not-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, pdo_mysql
+          tools: composer:v2
+      - run: |
+          mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+          find app bootstrap database routes -name '*.php' -print0 | xargs -0 -n1 php -l
+          composer install --no-interaction --prefer-dist
+          composer audit --locked --no-dev
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+      - run: php artisan migrate --force && php artisan view:cache
+      - run: php tests/audit-isolated.php
+      - name: HTTP regression
+        run: |
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/short-referral.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-http.py || { tail -n 60 /tmp/short-referral.log; exit 1; }
+  build:
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, pdo_mysql
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare clean release without credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/release"
+          cd "$RUNNER_TEMP/release"
+          test ! -e .env
+          test ! -e .git
+          test -f composer.lock
+          mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          composer audit --locked --no-dev
+          find app bootstrap database routes public -name '*.php' -print0 | xargs -0 -n1 php -l
+          npm install --no-audit --no-fund
+          npm run build:editor
+          if ! command -v convert >/dev/null || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf; then
+            sudo apt-get update -qq
+            sudo apt-get install -y imagemagick fonts-dejavu-core
+          fi
+          sh scripts/build-share-thumbnail.sh
+          test -s public/assets/article-editor.js
+          test -s public/images/azzura-share-v1.jpg
+          test -f public/index.php
+          test -f public/.htaccess
+          rm -rf node_modules .github tests
+          tar -czf "$RUNNER_TEMP/azzura-release.tar.gz" .
+          cd "$RUNNER_TEMP"
+          sha256sum azzura-release.tar.gz > azzura-release.sha256
+          echo "PASS: clean private release built and audited"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: azzura-private-release
+          path: |
+            ${{ runner.temp }}/azzura-release.tar.gz
+            ${{ runner.temp }}/azzura-release.sha256
+          retention-days: 1
+  stage-private:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: azzura-private-release
+          path: ${{ runner.temp }}/release
+      - name: Stage new private release and update protected preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          cd "$RUNNER_TEMP/release"
+          sha256sum -c azzura-release.sha256
+          digest="$(cut -d ' ' -f 1 azzura-release.sha256)"
+          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          remote_script="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          sha="$1"
+          digest="$2"
+          site="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          test -d "$site/public_html"
+          root="$site/azzura-private"
+          test ! -L "$root"
+          mkdir -p "$root/releases"
+          test ! -L "$root/releases"
+          dest="$root/releases/$sha"
+          test ! -e "$dest" && test ! -L "$dest"
+          stage="$(mktemp -d "$root/releases/.incoming.XXXXXX")"
+          trap 'rm -rf "$stage"' EXIT
+          cat > "$stage/release.tar.gz"
+          printf '%s  %s\n' "$digest" "$stage/release.tar.gz" | sha256sum -c - >/dev/null
+          mkdir "$stage/app"
+          tar -xzf "$stage/release.tar.gz" -C "$stage/app"
+          cd "$stage/app"
+          test ! -e .env
+          test -f public/index.php && test -s public/assets/article-editor.js
+          test -f vendor/autoload.php
+          if command -v composer >/dev/null 2>&1; then
+            composer check-platform-reqs --no-dev
+          else
+            composer2 check-platform-reqs --no-dev
+          fi
+          php -l public/index.php
+          mv "$stage/app" "$dest"
+          echo "PASS: release staged privately"
+          bash "$dest/deploy/hostinger-switch-preview.sh" "$sha"
+          REMOTE
+          )"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$remote_script") -- $GITHUB_SHA $digest" < azzura-release.tar.gz
