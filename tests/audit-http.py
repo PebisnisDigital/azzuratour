@@ -42,6 +42,18 @@ def login():
     code,h,_=call(admin,'/admin/login',{'_token':csrf(body),'email':os.environ['AZZURA_ADMIN_EMAIL'],'password':os.environ['AZZURA_ADMIN_PASSWORD']})
     return code==302 and p.urlparse(h['Location']).path=='/admin'
 check('admin login via actual HTTP session',login)
+def guide_access():
+    code,h,body=call(anon,'/panduan-admin')
+    assert code==302 and p.urlparse(h['Location']).path=='/admin/login'
+    assert 'noindex' in h.get('X-Robots-Tag','') and 'Checkout Manual' not in body
+    code,h,body=call(admin,'/panduan-admin')
+    assert code==200 and 'noindex' in h.get('X-Robots-Tag','') and 'no-store' in h.get('Cache-Control','')
+    for name in ['Panduan Admin','Daftar Admin','Checkout Manual','Komisi &amp; Pencairan','Content SEO Score','guide-search']:
+        assert name in body,name
+    assert 'href="/panduan-admin"' in call(admin,'/admin/content/article')[2]
+    return True
+check('admin guide authenticated, noindex and linked from admin',guide_access)
+
 check('admin root redirects to Artikel & Blog',lambda: (lambda r:r[0]==302 and p.urlparse(r[1]['Location']).path=='/admin/content/article')(call(admin,'/admin')))
 check('admin screens render',lambda:pages(admin,['/admin/content/article/seo-dashboard','/admin/seo-integrations','/admin/analytics','/admin/content/article','/admin/content/article/new','/admin/affiliate','/admin/affiliate/new','/admin/affiliate/1','/admin/affiliate/commissions','/admin/affiliate/programs','/admin/affiliate/locks','/admin/jamaah','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals','/admin/affiliate/withdrawals/1']))
 def draft():
@@ -84,6 +96,7 @@ def magic():
     return True
 check('magic link via HTTP and dashboard isolation',magic)
 check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
+check('Duta session cannot read internal admin guide',lambda:call(duta,'/panduan-admin')[0]==302)
 def short_referral():
     for path,target in [('/audit-a','/'),('/audit-new','/'),('/r/audit-new','/'),('/audit-a/nisfu-syaban','/program/nisfu-syaban'),('/r/audit-new/nisfu-syaban','/program/nisfu-syaban')]:
         code,headers,_=call(client(),path)
