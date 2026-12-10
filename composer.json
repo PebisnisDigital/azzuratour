@@ -2,12 +2,22 @@
   "name": "azzura/tour",
   "type": "project",
   "require": {
-    "php": "^8.2",
-    "laravel/framework": "^12.0"
+    "php": "^8.3",
+    "laravel/framework": "13.46.0"
   },
   "config": {
     "optimize-autoloader": true,
-    "sort-packages": true
+    "sort-packages": true,
+    "policy": {
+      "advisories": {
+        "block": true,
+        "audit": "fail",
+        "ignore-id": {
+          "PKSA-4hy6-m98j-dz9f": "GHSA-5wcm-3v2w-8362 fixes 13.x in 13.27.0; isolated exact 13.46.0 candidate only.",
+          "PKSA-8qx3-n5y5-vvnd": "GHSA-78fx-h6xr-vch4 affects older releases through 12.1.0; isolated exact 13.46.0 candidate only."
+        }
+      }
+    }
   },
   "autoload": {
     "psr-4": {
