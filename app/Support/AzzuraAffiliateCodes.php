@@ -3,7 +3,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 class AzzuraAffiliateCodes {
- const RESERVED=['akses','admin','duta','demo','program','artikel','tentang-kami','kontak','privasi-cookie','daftar-affiliate','daftar-affilaite','konsultasi','analytics','images','videos','api','login','logout','register','dashboard','affiliate','affiliates','checkout','assets','storage','public','index','sitemap','robots','favicon','up','health','healthz','support','help','www','r','halalove','umroh-prive','galeri','tentang','home','beranda','privacy','terms','payment','payments','webhook','webhooks'];
+ const RESERVED=['akses','admin','panduan-admin','duta','demo','program','artikel','tentang-kami','kontak','privasi-cookie','daftar-affiliate','daftar-affilaite','konsultasi','analytics','images','videos','api','login','logout','register','dashboard','affiliate','affiliates','checkout','assets','storage','public','index','sitemap','robots','favicon','up','health','healthz','support','help','www','r','halalove','umroh-prive','galeri','tentang','home','beranda','privacy','terms','payment','payments','webhook','webhooks'];
  public static function reserved(string $code):bool{return in_array(strtolower($code),self::RESERVED,true);}
  public static function valid(string $code):bool{return (bool)preg_match('/^[a-z0-9][a-z0-9-]{2,31}$/D',$code)&&!self::reserved($code);}
  public static function validate(string $code):void{
