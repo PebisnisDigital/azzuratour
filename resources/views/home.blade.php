@@ -265,6 +265,22 @@ $seoOrganization=['@context'=>'https://schema.org','@type'=>'Organization','@id'
 @media(max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:reduce){
  .hero-group-photo .hero-landscape:after{transform:none}
 }
+
+/* Umroh Privé mirrors the HalaLove gallery layout while keeping its original dark branding. */
+#umroh-prive .prive-grid{grid-template-columns:minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start;max-width:980px}
+#umroh-prive .prive-copy{min-width:0;text-align:center;max-width:780px;margin:0 auto}
+#umroh-prive .prive-description{margin-left:auto;margin-right:auto}
+#umroh-prive .prive-features{justify-content:center;margin-bottom:0}
+#umroh-prive .prive-inquiry{text-align:center;min-width:0;padding-top:0;border:0}
+#umroh-prive .prive-inquiry h3{margin-bottom:14px}
+#umroh-prive .halalove-photo img.image-unavailable{object-fit:contain;color:var(--brown);padding:12px}
+@media(max-width:760px){#umroh-prive .prive-grid{gap:22px}#umroh-prive .prive-copy{margin:0;max-width:100%;text-align:left}#umroh-prive .prive-features{justify-content:flex-start}#umroh-prive .prive-inquiry{text-align:left}#umroh-prive .prive-inquiry .btn{width:100%;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px}}
+.hala-lightbox-frame #prive-previous-photo{opacity:0;pointer-events:none;z-index:0}
+.hala-lightbox-frame #prive-full-photo{opacity:1;z-index:1}
+.hala-lightbox-frame #prive-full-photo.hala-fade{animation:halaDissolveIn 1.25s cubic-bezier(.42,0,.58,1) both;will-change:opacity}
+.hala-lightbox-frame #prive-previous-photo.hala-fade-out{animation:halaDissolveOut 1.25s cubic-bezier(.42,0,.58,1) both;will-change:opacity}
+@media(prefers-reduced-motion:reduce){.hala-lightbox-frame #prive-full-photo.hala-fade,.hala-lightbox-frame #prive-previous-photo.hala-fade-out{animation-duration:.85s;will-change:auto}}
+@media(max-width:760px){#prive-lightbox .hala-lightbox-head strong{font-size:clamp(1rem,4.4vw,1.3rem)}#prive-lightbox button[data-prive-thumb]{min-width:0;min-height:0}}
 </style>@include('partials.public-shell-styles')</head><body>
 @php
 $site=AzzuraSite::all();
@@ -325,9 +341,21 @@ $today=(new \DateTimeImmutable('now', new \DateTimeZone('Asia/Jakarta')))->forma
 <p class="prive-description">{{ $site['prive_description'] }}</p>
 <p class="prive-tagline" lang="en">{{ $site['prive_tagline'] }}</p>
 <div class="prive-features"><span>{{ $site['prive_feature1'] }}</span><span>{{ $site['prive_feature2'] }}</span><span>{{ $site['prive_feature3'] }}</span></div>
-<div class="prive-inquiry"><h3>{{ $site['prive_headline'] }}</h3><a class="btn primary" href="{{ AzzuraReferral::wa('Assalamu’alaikum, saya tertarik dengan UMROH PRIVÉ by AzzuraTour. Saya ingin berkonsultasi mengenai jadwal, akomodasi dan layanan perjalanan umroh yang personal.') }}" target="_blank" rel="noopener">{{ $site['prive_cta'] }} <span aria-hidden="true">↗</span></a></div>
 </div>
-<div class="prive-art"><img src="/images/{{ $site['prive_image'] }}" alt="Kolase visual Makkah dan Madinah dari aset Azzura" loading="lazy" decoding="async" width="1672" height="941"><div class="prive-art-shade"></div><div class="prive-art-copy"><svg viewBox="0 0 64 64" width="60" height="60" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="32" cy="32" r="28"/><path d="M32 10l8 14 14 8-14 8-8 14-8-14-14-8 14-8zM32 24v16M24 32h16"/></svg><div class="prive-wordmark">UMROH <span>PRIVÉ</span></div><div class="prive-by">by AzzuraTour</div><div class="prive-art-motto" lang="en">{{ $site['prive_tagline'] }}</div></div><small class="prive-caption">{{ $site['prive_caption'] }}</small></div>
+<div class="halalove-gallery-block"><div class="halalove-gallery" aria-label="Galeri dokumentasi Umroh Privé"><a class="halalove-photo halalove-photo-main" href="https://www.dropbox.com/scl/fi/lu76g6nlxco9hx4o9lzsh/WhatsApp-Image-2026-12-09-at-17.50.59.jpeg?rlkey=hsojvdet3s6ht6745hyuf07xw&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="0" aria-label="Lihat foto Umroh Privé 1 dari 7"><img src="https://www.dropbox.com/scl/fi/lu76g6nlxco9hx4o9lzsh/WhatsApp-Image-2026-12-09-at-17.50.59.jpeg?rlkey=hsojvdet3s6ht6745hyuf07xw&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 1"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="https://www.dropbox.com/scl/fi/8ynymv5rwvngxynwbmeg8/WhatsApp-Image-2026-12-09-at-17.50.28.jpeg?rlkey=xm42mwmcpb1bjj363y7owrw80&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="1" aria-label="Lihat foto Umroh Privé 2 dari 7"><img src="https://www.dropbox.com/scl/fi/8ynymv5rwvngxynwbmeg8/WhatsApp-Image-2026-12-09-at-17.50.28.jpeg?rlkey=xm42mwmcpb1bjj363y7owrw80&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 2"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="https://www.dropbox.com/scl/fi/6p543mnxzgropgtt3o3l8/WhatsApp-Image-2026-12-09-at-17.49.34.jpeg?rlkey=ptsoohv50zr8wzc5lxuetcfmz&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="2" aria-label="Lihat foto Umroh Privé 3 dari 7"><img src="https://www.dropbox.com/scl/fi/6p543mnxzgropgtt3o3l8/WhatsApp-Image-2026-12-09-at-17.49.34.jpeg?rlkey=ptsoohv50zr8wzc5lxuetcfmz&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 3"><span class="hala-expand" aria-hidden="true">↗</span></a></div>
+<div class="halalove-gallery-extra"><a class="halalove-photo" href="https://www.dropbox.com/scl/fi/jedxwsyfo5xm3spknsirn/WhatsApp-Image-2026-12-09-at-17.49.13.jpeg?rlkey=ofe7i9ybofuams00rw5kc1dq7&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="3" aria-label="Lihat foto Umroh Privé 4 dari 7"><img src="https://www.dropbox.com/scl/fi/jedxwsyfo5xm3spknsirn/WhatsApp-Image-2026-12-09-at-17.49.13.jpeg?rlkey=ofe7i9ybofuams00rw5kc1dq7&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 4"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="https://www.dropbox.com/scl/fi/uivqrcr645285x684rm27/WhatsApp-Image-2026-12-09-at-17.48.03.jpeg?rlkey=9ch9xdaetx64avrhxupibd2mn&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="4" aria-label="Lihat foto Umroh Privé 5 dari 7"><img src="https://www.dropbox.com/scl/fi/uivqrcr645285x684rm27/WhatsApp-Image-2026-12-09-at-17.48.03.jpeg?rlkey=9ch9xdaetx64avrhxupibd2mn&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 5"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="https://www.dropbox.com/scl/fi/jz5rwzo8y4b2bkl2dgeru/WhatsApp-Image-2026-12-09-at-17.47.45.jpeg?rlkey=zswzy3a14hgrkl8m01l81gf97&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="5" aria-label="Lihat foto Umroh Privé 6 dari 7"><img src="https://www.dropbox.com/scl/fi/jz5rwzo8y4b2bkl2dgeru/WhatsApp-Image-2026-12-09-at-17.47.45.jpeg?rlkey=zswzy3a14hgrkl8m01l81gf97&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 6"><span class="hala-expand" aria-hidden="true">↗</span></a>
+<a class="halalove-photo" href="https://www.dropbox.com/scl/fi/xkxxi8l3yllt1b5x3dws4/WhatsApp-Image-2026-12-09-at-17.47.13.jpeg?rlkey=ro33o4j0pa4fal5x8mcn9gcpo&amp;raw=1" target="_blank" rel="noopener noreferrer" data-prive-photo="6" aria-label="Lihat foto Umroh Privé 7 dari 7"><img src="https://www.dropbox.com/scl/fi/xkxxi8l3yllt1b5x3dws4/WhatsApp-Image-2026-12-09-at-17.47.13.jpeg?rlkey=ro33o4j0pa4fal5x8mcn9gcpo&amp;raw=1" loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="Dokumentasi Umroh Privé Azzura, foto 7"><span class="hala-expand" aria-hidden="true">↗</span></a></div>
+<div class="halalove-gallery-caption"><span>✦</span> Dokumentasi Umroh Privé <button type="button" class="hala-open-all" hidden>Lihat 7 Foto ↗</button></div></div>
+<dialog class="hala-lightbox" id="prive-lightbox" aria-label="Galeri foto Umroh Privé" aria-modal="true">
+<div class="hala-lightbox-shell"><div class="hala-lightbox-head"><div><strong>Umroh Privé</strong><small>by AzzuraTour</small></div><div class="hala-lightbox-controls"><button type="button" class="hala-prev" aria-label="Foto sebelumnya">‹</button><span class="hala-counter" aria-live="polite">1 / 7</span><button type="button" class="hala-next" aria-label="Foto berikutnya">›</button><button class="hala-close" type="button" aria-label="Tutup galeri">×</button></div></div>
+<div class="hala-lightbox-stage"><div class="hala-lightbox-frame"><img id="prive-previous-photo" referrerpolicy="no-referrer" alt="" aria-hidden="true"><img id="prive-full-photo" referrerpolicy="no-referrer" alt=""></div></div>
+<div class="hala-lightbox-foot"><p class="hala-image-caption"></p><div class="hala-thumbs" aria-label="Pilih foto"><button type="button" data-prive-thumb="0" aria-label="Foto 1 dari 7"><img src="https://www.dropbox.com/scl/fi/lu76g6nlxco9hx4o9lzsh/WhatsApp-Image-2026-12-09-at-17.50.59.jpeg?rlkey=hsojvdet3s6ht6745hyuf07xw&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="1" aria-label="Foto 2 dari 7"><img src="https://www.dropbox.com/scl/fi/8ynymv5rwvngxynwbmeg8/WhatsApp-Image-2026-12-09-at-17.50.28.jpeg?rlkey=xm42mwmcpb1bjj363y7owrw80&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="2" aria-label="Foto 3 dari 7"><img src="https://www.dropbox.com/scl/fi/6p543mnxzgropgtt3o3l8/WhatsApp-Image-2026-12-09-at-17.49.34.jpeg?rlkey=ptsoohv50zr8wzc5lxuetcfmz&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="3" aria-label="Foto 4 dari 7"><img src="https://www.dropbox.com/scl/fi/jedxwsyfo5xm3spknsirn/WhatsApp-Image-2026-12-09-at-17.49.13.jpeg?rlkey=ofe7i9ybofuams00rw5kc1dq7&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="4" aria-label="Foto 5 dari 7"><img src="https://www.dropbox.com/scl/fi/uivqrcr645285x684rm27/WhatsApp-Image-2026-12-09-at-17.48.03.jpeg?rlkey=9ch9xdaetx64avrhxupibd2mn&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="5" aria-label="Foto 6 dari 7"><img src="https://www.dropbox.com/scl/fi/jz5rwzo8y4b2bkl2dgeru/WhatsApp-Image-2026-12-09-at-17.47.45.jpeg?rlkey=zswzy3a14hgrkl8m01l81gf97&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button><button type="button" data-prive-thumb="6" aria-label="Foto 7 dari 7"><img src="https://www.dropbox.com/scl/fi/xkxxi8l3yllt1b5x3dws4/WhatsApp-Image-2026-12-09-at-17.47.13.jpeg?rlkey=ro33o4j0pa4fal5x8mcn9gcpo&amp;raw=1" referrerpolicy="no-referrer" alt="" loading="lazy"></button></div></div></div>
+</dialog>
+<div class="prive-inquiry"><h3>{{ $site['prive_headline'] }}</h3><a class="btn primary" href="{{ AzzuraReferral::wa('Assalamu’alaikum, saya tertarik dengan UMROH PRIVÉ by AzzuraTour. Saya ingin berkonsultasi mengenai jadwal, akomodasi dan layanan perjalanan umroh yang personal.') }}" target="_blank" rel="noopener">{{ $site['prive_cta'] }} <span aria-hidden="true">↗</span></a></div>
 </div></section>
 <section class="section video-gallery" id="galeri" aria-labelledby="gallery-title">
 <div class="wrap">
@@ -437,6 +465,51 @@ document.querySelectorAll('.youtube-play').forEach(button=>button.addEventListen
    }else{pic.src=src;pic.alt=alt;}
   }
   var next=new Image();next.onload=function(){
+   if(typeof next.decode==='function'){next.decode().then(function(){apply(next.src);},function(){apply(next.src);});}
+   else apply(next.src);
+  };
+  next.onerror=function(){apply(link.querySelector('img').currentSrc||link.querySelector('img').src);};next.src=link.href;
+ }
+ function launch(i,trigger){
+  opener=trigger;oldOverflow=document.body.style.overflow;resetFade();box.showModal();document.body.style.overflow='hidden';pic.src=links[i].querySelector('img').src;pic.alt=links[i].querySelector('img').alt;show(i,true);close.focus();
+ }
+ previous.addEventListener('animationend',function(e){if(e.animationName==='halaDissolveOut'){previous.classList.remove('hala-fade-out');previous.removeAttribute('src');}});
+ links.forEach(function(link,i){link.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();launch(i,link);});});
+ if(openAll){openAll.hidden=false;openAll.addEventListener('click',function(){launch(0,openAll);});}
+ close.addEventListener('click',function(){box.close();});
+ box.querySelector('.hala-prev').addEventListener('click',function(){show(active-1);});
+ box.querySelector('.hala-next').addEventListener('click',function(){show(active+1);});
+ thumbs.forEach(function(t,i){t.addEventListener('click',function(){show(i);});});
+ box.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){e.preventDefault();show(active-1);}else if(e.key==='ArrowRight'){e.preventDefault();show(active+1);}});
+ box.addEventListener('close',function(){request++;resetFade();document.body.style.overflow=oldOverflow;if(opener)opener.focus();});
+ var frame=box.querySelector('.hala-lightbox-frame');
+ frame.addEventListener('touchstart',function(e){touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},{passive:true});
+ frame.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))show(active+(dx<0?1:-1));},{passive:true});
+})();
+(function(){
+ var section=document.getElementById('umroh-prive');if(!section)return;
+ var box=document.getElementById('prive-lightbox'),links=Array.from(section.querySelectorAll('[data-prive-photo]')),openAll=section.querySelector('.hala-open-all');
+ if(!box||typeof box.showModal!=='function'||!links.length)return;
+ var pic=box.querySelector('#prive-full-photo'),previous=box.querySelector('#prive-previous-photo'),counter=box.querySelector('.hala-counter'),caption=box.querySelector('.hala-image-caption'),thumbs=Array.from(box.querySelectorAll('[data-prive-thumb]')),close=box.querySelector('.hala-close'),active=0,opener=null,oldOverflow='',request=0,touchX=0,touchY=0;
+ function resetFade(){
+  pic.classList.remove('hala-fade');previous.classList.remove('hala-fade-out');previous.removeAttribute('src');
+ }
+ function show(i,initial){
+  active=(i+links.length)%links.length;
+  var current=++request,link=links[active],alt=link.querySelector('img').alt;
+  counter.textContent=(active+1)+' / '+links.length;caption.textContent=alt;
+  thumbs.forEach(function(t,j){t.setAttribute('aria-current',String(j===active));});
+  function apply(src){
+   if(current!==request||!box.open)return;
+   var old=pic.currentSrc||pic.getAttribute('src');
+   resetFade();
+   if(!initial&&old&&old!==src){
+    previous.src=old;pic.src=src;pic.alt=alt;
+    void previous.offsetWidth;void pic.offsetWidth;
+    previous.classList.add('hala-fade-out');pic.classList.add('hala-fade');
+   }else{pic.src=src;pic.alt=alt;}
+  }
+  var next=new Image();next.referrerPolicy="no-referrer";next.onload=function(){
    if(typeof next.decode==='function'){next.decode().then(function(){apply(next.src);},function(){apply(next.src);});}
    else apply(next.src);
   };
