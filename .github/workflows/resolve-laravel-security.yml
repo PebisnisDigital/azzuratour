@@ -1,4 +1,4 @@
-name: Diagnose Laravel advisory resolution and test supported upgrade
+name: Isolated exact Laravel 13 compatibility test with reviewed advisory discrepancies
 on:
   push:
     branches: [fix/laravel-security-20261210]
@@ -42,7 +42,7 @@ jobs:
           php-version: '8.3'
           extensions: mbstring, dom, pdo_mysql
           tools: composer:v2
-      - name: Inspect advisory feed and resolve candidate without exemptions
+      - name: Test exact Laravel 13 candidate with two documented range exceptions only
         shell: bash
         run: |
           set -euo pipefail
@@ -50,15 +50,58 @@ jobs:
           curl -fsS --max-time 30 'https://packagist.org/api/security-advisories/?packages%5B%5D=laravel%2Fframework' -o /tmp/laravel-advisories.json
           python3 -c 'import json; d=json.load(open("/tmp/laravel-advisories.json")); a=d["advisories"]["laravel/framework"]; print("Direct Packagist advisory entries:",len(a)); [print(x.get("advisoryId"),x.get("affectedVersions"),x.get("cve")) for x in a]'
           composer clear-cache
-          if composer require 'laravel/framework:^12.76' --with-all-dependencies --no-interaction --no-progress --no-scripts; then
-            echo 'Candidate: Laravel 12 patch'
-          else
-            echo 'Laravel 12 still blocked; testing Laravel 13 in isolated runner'
-            composer require 'php:^8.3' 'laravel/framework:^13.46' --with-all-dependencies --no-interaction --no-progress --no-scripts
-          fi
+          # Exactly two verified range discrepancies, for this isolated test only.
+          # References: GHSA-5wcm-3v2w-8362 and GHSA-78fx-h6xr-vch4.
+          python3 - <<'PY'
+          import json
+          p='composer.json'
+          d=json.load(open(p))
+          d['require']['php']='^8.3'
+          d['require']['laravel/framework']='13.46.0'
+          d['config']['policy']={'advisories':{'block':True,'audit':'fail','ignore-id':{
+            'PKSA-4hy6-m98j-dz9f':'GHSA-5wcm-3v2w-8362 fixes 13.x in 13.27.0; isolated exact 13.46.0 candidate only.',
+            'PKSA-8qx3-n5y5-vvnd':'GHSA-78fx-h6xr-vch4 affects older releases through 12.1.0; isolated exact 13.46.0 candidate only.'
+          }}}
+          with open(p,'w') as f: json.dump(d,f,indent=2); f.write('\n')
+          PY
+          composer update laravel/framework --with-all-dependencies --no-interaction --no-progress --no-scripts
           composer validate --no-check-publish
           composer audit --locked --no-dev
           composer check-platform-reqs --no-dev
+          python3 - <<'PY'
+          import json
+          d=json.load(open('composer.lock'))
+          p=next(x for x in d['packages'] if x['name']=='laravel/framework')
+          assert p['version'].lstrip('v')=='13.46.0'
+          print('PASS: exact candidate version pinned')
+          PY
+          # Retain a second unfiltered audit report; no unknown finding can pass.
+          cp composer.json /tmp/candidate-composer.json
+          python3 - <<'PY'
+          import json
+          p='composer.json'
+          d=json.load(open(p))
+          del d['config']['policy']
+          with open(p,'w') as f: json.dump(d,f,indent=2); f.write('\n')
+          PY
+          audit_status=0
+          composer audit --locked --no-dev --format=json > /tmp/unfiltered-audit.json || audit_status=$?
+          cp /tmp/candidate-composer.json composer.json
+          python3 - "$audit_status" <<'PY'
+          import json,sys
+          d=json.load(open('/tmp/unfiltered-audit.json'))
+          allowed={'PKSA-4hy6-m98j-dz9f','PKSA-8qx3-n5y5-vvnd'}
+          findings=d.get('advisories',{})
+          assert isinstance(findings,(dict,list))
+          if isinstance(findings,list): assert not findings; findings={}
+          for pkg,rows in findings.items():
+              for a in rows:
+                  assert pkg=='laravel/framework' and a.get('advisoryId') in allowed, 'Unexpected unfiltered advisory'
+                  print('Reviewed range discrepancy:',a.get('advisoryId'))
+          assert int(sys.argv[1]) in (0,1), 'Unexpected audit failure'
+          assert not d.get('abandoned') and not d.get('malware')
+          print('PASS: unfiltered audit has no findings beyond two documented range discrepancies')
+          PY
           php -r 'require "vendor/autoload.php"; echo "PASS: resolved Laravel ".Illuminate\Foundation\Application::VERSION.PHP_EOL;'
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
@@ -81,4 +124,5 @@ jobs:
           path: |
             composer.json
             composer.lock
+            /tmp/unfiltered-audit.json
           retention-days: 3
