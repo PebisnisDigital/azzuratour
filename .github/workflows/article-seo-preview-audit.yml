@@ -46,7 +46,7 @@ jobs:
           find app bootstrap database routes -name '*.php' -print0 | xargs -0 -n1 php -l
           composer install --no-interaction --prefer-dist
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
-      - run: php artisan migrate --force && php artisan view:cache
+      - run: php artisan migrate --force && php artisan view:cache && find storage/framework/views -name '*.php' -print0 | xargs -0 -n1 php -l
       - run: npm install --no-audit --no-fund && npm run build:editor && npm install --no-save playwright
       - name: Run browser regression with isolated database
         run: |
