@@ -1,0 +1,36 @@
+name: Resolve Laravel security updates on isolated branch
+on:
+  push:
+    branches: [fix/laravel-security-20261210]
+    paths: ['.github/workflows/resolve-laravel-security.yml']
+permissions:
+  contents: write
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, pdo_mysql
+          tools: composer:v2
+      - name: Resolve supported Laravel 12 patch without bypassing advisories
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix/laravel-security-20261210
+          composer require 'laravel/framework:^12.76' --with-all-dependencies --no-interaction --no-progress --no-scripts
+          composer validate --no-check-publish
+          composer audit --locked --no-dev
+          composer check-platform-reqs --no-dev
+          php -r '$l=json_decode(file_get_contents("composer.lock"),true,512,JSON_THROW_ON_ERROR); foreach($l["packages"] as $p)if($p["name"]==="laravel/framework"){if(version_compare(ltrim($p["version"],"v"),"12.76.0","<"))exit(1); echo "PASS: resolved Laravel ".$p["version"].PHP_EOL; exit(0);} exit(1);'
+          git diff --stat -- composer.json composer.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- composer.json composer.lock
+          git diff --cached --quiet && { echo 'No changes'; exit 1; }
+          git commit -m "Apply audited Laravel 12 security patches"
+          git push origin HEAD:refs/heads/fix/laravel-security-20261210
+          echo 'PASS: audited dependency lock committed to isolated security branch only'
