@@ -11,6 +11,7 @@ require_once base_path('app/Support/AzzuraSite.php');
 require_once base_path('app/Support/AzzuraSeo.php');
 require_once base_path('app/Support/AzzuraGoogleSeo.php');
 require_once base_path('app/Support/AzzuraTechnicalSeo.php');
+require_once base_path('app/Support/AzzuraSeoDashboard.php');
 require_once base_path('app/Support/AzzuraPolicies.php');
 require_once base_path('app/Support/AzzuraDutaManual.php');
 require_once base_path('app/Support/AzzuraAffiliateCodes.php');
@@ -127,6 +128,9 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::post('/checkout',function(Request $r){$id=AzzuraCheckout::create($r);return redirect('/admin/jamaah/'.$id)->with('success','Checkout manual berhasil disimpan.');});
     Route::get('/jamaah/{id}',function($id){$tx=AzzuraCheckout::query()->where('t.id',$id)->first();abort_unless($tx,404);return view('admin.panel',['page'=>'jamaah-detail','tx'=>$tx,'entries'=>DB::table('jamaah_payment_entries')->where('transaction_id',$id)->orderByDesc('id')->get()]);})->whereNumber('id');
     Route::post('/jamaah/{id}/payment',function(Request $r,$id){AzzuraCheckout::update($r,(int)$id);return redirect('/admin/jamaah/'.$id)->with('success','Riwayat pembayaran berhasil diperbarui.');})->whereNumber('id');
+    Route::get('/content/article/seo-dashboard',fn(Request $r)=>view('admin.panel',['page'=>'seo-dashboard','seoDashboard'=>AzzuraSeoDashboard::page($r)]));
+    Route::post('/content/article/seo-dashboard/performance',[AzzuraSeoDashboard::class,'performance'])->middleware('throttle:6,1,seo-dashboard-performance');
+    Route::post('/content/article/seo-dashboard/inspect/{id}',fn(Request $r,$id)=>AzzuraSeoDashboard::inspect($r,(int)$id))->whereNumber('id')->middleware('throttle:15,1,seo-dashboard-inspect');
     Route::get('/content/article',function(){
         $base=DB::table('cms_items')->where('kind','article');
         return view('admin.panel',['page'=>'list','total'=>(clone $base)->count(),'published'=>(clone $base)->where('published',true)->count(),'draft'=>(clone $base)->where('published',false)->count(),'rows'=>(clone $base)->orderByDesc('updated_at')->paginate(30)]);

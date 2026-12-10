@@ -88,6 +88,24 @@ class AzzuraGoogleSeo {
    if(!self::write(['gsc_checked_at'=>now()],(int)$s->revision))return self::msg('Pengaturan berubah. Ulangi tes.',false);return self::msg('Tes Search Console berhasil.');
   }catch(\Throwable){return self::msg('Google tidak merespons. Coba kembali.',false);}
  }
+ public static function searchScope():?array {
+  $s=self::row();if(!self::secret($s->refresh_token)||!self::secret($s->client_secret)||!$s->client_id||!$s->property)return null;
+  $origin=AzzuraSeo::origin();$host=strtolower((string)parse_url($origin,PHP_URL_HOST));$property=$s->property;
+  $matches=str_starts_with($property,'sc-domain:')?($host===strtolower(substr($property,10))||str_ends_with($host,'.'.strtolower(substr($property,10)))):str_starts_with($origin.'/artikel/',$property);
+  return ['property'=>$property,'matches'=>$matches,'key'=>hash('sha256',$property.'|'.$origin.'|'.$s->refresh_token)];
+ }
+ public static function searchRead(string $kind,array $params):array {
+  $s=self::row();$scope=self::searchScope();
+  if(!$scope||!$scope['matches'])throw new \RuntimeException('Search Console not connected to current website');
+  $res=self::http()->asForm()->post(self::TOKEN,['refresh_token'=>self::secret($s->refresh_token),'client_id'=>$s->client_id,'client_secret'=>self::secret($s->client_secret),'grant_type'=>'refresh_token']);
+  $access=$res->json('access_token');if(!$res->successful()||!is_string($access)||$access==='')throw new \RuntimeException('Google authorization unavailable');
+  if($kind==='performance')$url=self::SITES.'/'.rawurlencode($s->property).'/searchAnalytics/query';
+  elseif($kind==='inspection'){$url='https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';$params['siteUrl']=$s->property;}
+  else throw new \RuntimeException('Invalid search read');
+  $res=self::http()->withToken($access)->post($url,$params);$data=$res->json();
+  if(!$res->successful()||!is_array($data)||self::searchScope()['key']!==$scope['key'])throw new \RuntimeException('Google data unavailable');
+  return $data;
+ }
  public static function disconnect(Request $r){self::guard($r);self::write(['refresh_token'=>null,'gsc_checked_at'=>null]);$r->session()->forget('google_seo_oauth');return self::msg('Koneksi lokal diputus. Cabut izin aplikasi dari akun Google jika ingin mencabut akses di sisi Google juga.');}
  public static function removeGsc(Request $r){self::guard($r);self::write(['client_id'=>null,'client_secret'=>null,'property'=>null,'refresh_token'=>null,'gsc_checked_at'=>null]);$r->session()->forget('google_seo_oauth');return self::msg('Konfigurasi OAuth dan token lokal dihapus.');}
 }
