@@ -1,7 +1,7 @@
 name: Hostinger guarded auto-deployment preview
 on:
   push:
-    branches: [main, handover/hostinger-auto-preview]
+    branches: [main, fix/hostinger-transfer-timeout]
 permissions:
   contents: read
 concurrency:
@@ -114,7 +114,7 @@ jobs:
   stage-private:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     env:
       SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
       SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
@@ -126,56 +126,96 @@ jobs:
         with:
           name: azzura-private-release
           path: ${{ runner.temp }}/release
-      - name: Stage new private release and update protected preview
+      - name: Verify package and transfer only changed files to isolated private release
         shell: bash
         run: |
           set -euo pipefail
+          umask 077
           for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
             [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
           done
-          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$GITHUB_RUN_ATTEMPT" =~ ^[0-9]+$ ]]
           cd "$RUNNER_TEMP/release"
           sha256sum -c azzura-release.sha256
-          digest="$(cut -d ' ' -f 1 azzura-release.sha256)"
-          [[ "$digest" =~ ^[a-f0-9]{64}$ ]]
+          echo "Verified archive size: $(du -h azzura-release.tar.gz | cut -f1)"
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
           chmod 700 "$temp"
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
           printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
           chmod 600 "$temp/key" "$temp/known_hosts"
-          remote_script="$(cat <<'REMOTE'
+          mkdir "$temp/app"
+          tar -xzf azzura-release.tar.gz -C "$temp/app"
+          test ! -e "$temp/app/.env" && test ! -L "$temp/app/.env"
+          test ! -e "$temp/app/.git"
+          if find "$temp/app" -type l -print -quit | grep -q .; then echo 'STOP: release contains symbolic links; inspect before transfer'; exit 2; fi
+          manifest="$(cd "$temp/app"; find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -d ' ' -f1)"
+          [[ "$manifest" =~ ^[a-f0-9]{64}$ ]]
+          echo "Release manifest prepared; files: $(find "$temp/app" -type f | wc -l)"
+          site="/home/$SSH_USER/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          root="$site/azzura-private"
+          stage="$root/releases/.incoming-$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh_opts=(-T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT")
+          ssh_remote() { ssh "${ssh_opts[@]}" -l "$SSH_USER" "$SSH_HOST" "$@"; }
+          prepare="$(cat <<'REMOTE'
           set -euo pipefail
           umask 077
-          sha="$1"
-          digest="$2"
-          site="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
-          test -d "$site/public_html"
+          site="$1"; sha="$2"; stage="$3"
           root="$site/azzura-private"
-          test ! -L "$root"
-          mkdir -p "$root/releases"
-          test ! -L "$root/releases"
-          dest="$root/releases/$sha"
-          test ! -e "$dest" && test ! -L "$dest"
-          stage="$(mktemp -d "$root/releases/.incoming.XXXXXX")"
-          trap 'rm -rf "$stage"' EXIT
-          cat > "$stage/release.tar.gz"
-          printf '%s  %s\n' "$digest" "$stage/release.tar.gz" | sha256sum -c - >/dev/null
-          mkdir "$stage/app"
-          tar -xzf "$stage/release.tar.gz" -C "$stage/app"
-          cd "$stage/app"
-          test ! -e .env
+          test "$site" = "$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          test -d "$root/releases" && test ! -L "$root" && test ! -L "$root/releases"
+          test -f "$site/public_html/index.php" && test ! -L "$site/public_html/index.php"
+          grep -Fq 'Private preview' "$site/public_html/index.php"
+          grep -Fq 'Preview read-only:' "$site/public_html/index.php"
+          old="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$site/public_html/index.php")"
+          [[ "$old" =~ ^[a-f0-9]{40}$ && "$old" != "$sha" ]]
+          test -d "$root/releases/$old" && test ! -L "$root/releases/$old"
+          test -f "$root/releases/$old/.env"
+          test ! -e "$root/releases/$sha" && test ! -L "$root/releases/$sha"
+          test ! -e "$stage" && test ! -L "$stage"
+          command -v rsync >/dev/null
+          df -h "$root" >&2
+          mkdir -m 700 "$stage"
+          printf '%s\n' "$old"
+          REMOTE
+          )"
+          old="$(ssh_remote "bash -c $(printf '%q' "$prepare") -- $(printf '%q' "$site") $GITHUB_SHA $(printf '%q' "$stage")")"
+          [[ "$old" =~ ^[a-f0-9]{40}$ ]]
+          echo 'PASS: remote private staging path prepared; active preview unchanged'
+          ssh_cmd="ssh -T -i $temp/key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$temp/known_hosts -p $SSH_PORT"
+          echo 'Starting incremental rsync with existing private release as copy basis'
+          rsync -rlp --checksum --no-times --safe-links --timeout=180 --info=stats2 -e "$ssh_cmd" --copy-dest="$root/releases/$old" "$temp/app/" "$SSH_USER@$SSH_HOST:$stage/"
+          echo 'PASS: incremental transfer completed'
+          finish="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          site="$1"; sha="$2"; stage="$3"; manifest="$4"; old="$5"
+          root="$site/azzura-private"
+          test "$site" = "$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          test -d "$stage" && test ! -L "$stage"
+          cd "$stage"
+          test ! -e .env && test ! -L .env
+          test ! -e .git
+          if find . -type l -print -quit | grep -q .; then echo 'STOP: unexpected symlink in staged release'; exit 3; fi
+          actual="$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum | sha256sum | cut -d ' ' -f1)"
+          [[ "$actual" == "$manifest" ]] || { echo 'STOP: remote release manifest mismatch'; exit 4; }
+          echo 'PASS: all staged file hashes match verified build'
           test -f public/index.php && test -s public/assets/article-editor.js
           test -f vendor/autoload.php
+          echo 'Checking platform requirements'
           if command -v composer >/dev/null 2>&1; then
-            composer check-platform-reqs --no-dev
+            timeout 120 composer check-platform-reqs --no-dev
           else
-            composer2 check-platform-reqs --no-dev
+            timeout 120 composer2 check-platform-reqs --no-dev
           fi
           php -l public/index.php
-          mv "$stage/app" "$dest"
-          echo "PASS: release staged privately"
+          active="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$site/public_html/index.php")"
+          [[ "$active" == "$old" ]]
+          dest="$root/releases/$sha"
+          test ! -e "$dest" && test ! -L "$dest"
+          mv "$stage" "$dest"
+          echo 'PASS: release staged privately'
           bash "$dest/deploy/hostinger-switch-preview.sh" "$sha"
           REMOTE
           )"
-          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$remote_script") -- $GITHUB_SHA $digest" < azzura-release.tar.gz
+          ssh_remote "bash -c $(printf '%q' "$finish") -- $(printf '%q' "$site") $GITHUB_SHA $(printf '%q' "$stage") $manifest $old"
