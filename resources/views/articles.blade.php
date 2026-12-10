@@ -1,9 +1,20 @@
 @extends('public.layout')
 @php
-    $seoTitle=($article['seo_title']??$article['title']??'Artikel & Blog Azzura').' | Azzura Tour & Travel';
-    $seoDescription=$article['description']??'Baca informasi, inspirasi, dan panduan perjalanan ibadah bersama Azzura Tour & Travel.';
-    $seoImage=!empty($article['poster'])?AzzuraSeo::origin().'/images/'.$article['poster']:AzzuraSeo::image();
+    $seoTitle='Artikel & Blog Azzura | Azzura Tour & Travel';
+    $seoDescription='Baca informasi, inspirasi, dan panduan perjalanan ibadah bersama Azzura Tour & Travel.';
     $seoType=$article?'article':'website';
+    if($article){
+        $articleMeta=AzzuraSeo::articleMetadata($article,$row->slug??'');
+        $seoTitle=$articleMeta['title'];
+        $seoDescription=$articleMeta['description'];
+        $seoCanonical=$articleMeta['canonical'];
+        if($articleMeta['custom_image']){$seoImage=$articleMeta['image'];$seoImageAlt=$articleMeta['image_alt'];}
+        if(empty($preview)&&!empty($row)&&$row->published){
+            $seoSchema=AzzuraSeo::articleSchema($article,$row,$articleMeta);
+            $seoArticleModified=$seoSchema['dateModified']??null;
+            $seoArticlePublished=$seoSchema['datePublished']??null;
+        }
+    }
     if(!$article){
         $seoNoindex=($q!==''||$category!=='')||$articles->currentPage()>$articles->lastPage();
         if(!$seoNoindex&&$articles->currentPage()>1){
@@ -21,7 +32,7 @@
 @if($article)
 <div class="article-shell">
 @if(!empty($preview))<p class="blog-preview">Preview admin · artikel tersimpan. <a href="/admin/content/article">Kembali ke admin</a></p>@endif
-<article><div class="blog-meta">@if(!empty($article['category']))<span class="blog-tag">{{ $article['category'] }}</span>@endif @if(!empty($row))<time datetime="{{ substr($row->created_at,0,10) }}">{{ \Illuminate\Support\Carbon::parse($row->created_at)->locale('id')->translatedFormat('d F Y') }}</time>@endif</div>
+<article><div class="blog-meta">@if(!empty($article['category']))<span class="blog-tag">{{ $article['category'] }}</span>@endif @if(!empty($row))@if(!empty($article['first_published_at']))<time datetime="{{ $article['first_published_at'] }}">Terbit {{ \Illuminate\Support\Carbon::parse($article['first_published_at'])->locale('id')->translatedFormat('d F Y') }}</time>@else<time datetime="{{ substr($row->created_at,0,10) }}">Dibuat {{ \Illuminate\Support\Carbon::parse($row->created_at)->locale('id')->translatedFormat('d F Y') }}</time>@endif@endif</div>
 <h1 class="article-title">{{ $article['title'] }}</h1>
 @if(!empty($article['description']))<p class="article-summary">{{ $article['description'] }}</p>@endif
 @if(!empty($article['poster']))<img class="article-image" src="/images/{{ $article['poster'] }}" alt="{{ ($article['poster_alt']??'')?:$article['title'] }}">@endif

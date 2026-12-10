@@ -43,7 +43,7 @@ class AzzuraContentSeo {
   $add('Kata kunci','Keyword pada pembuka',5,self::has($intro,$keyword)?5:0,'Jelaskan topik sejak paragraf pembuka.');
   $add('Kata kunci','Keyword dalam isi',5,self::has($text,$keyword)?5:0,'Bahas topik secara alami; tidak perlu mengulang keyword.');
   $add('SEO title','Judul pencarian tersedia',5,$seoTitle!==''?5:0,'Isi judul artikel atau SEO title yang jelas.');
-  $len=mb_strlen($seoTitle.' | Azzura Tour & Travel');
+  $len=mb_strlen(AzzuraSeo::articleTitle($p));
   $add('SEO title','Judul pencarian ringkas',5,$seoTitle===''?0:($len>=25&&$len<=70?5:3),'Usahakan judul ringkas dan jelas. Panjang ini hanya pedoman editorial.');
   $add('Meta description','Deskripsi tersedia',5,$description!==''?5:0,'Isi ringkasan unik yang menjelaskan manfaat artikel.');
   $dlen=mb_strlen($description);

@@ -121,7 +121,11 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     });
     Route::post('/content/article/seo-score',function(Request $r){
         $v=$r->validate(['title'=>'nullable|string|max:180','seo_title'=>'nullable|string|max:180','description'=>'nullable|string|max:300','focus_keyword'=>'nullable|string|max:120','slug'=>'nullable|string|max:150','body'=>'nullable|string|max:30000','body_html'=>'nullable|string|max:120000','poster_alt'=>'nullable|string|max:200','has_poster'=>'nullable|boolean']);
-        return response()->json(AzzuraContentSeo::analyze($v,(string)($v['slug']??''),$r->boolean('has_poster')));
+        $slug=(string)($v['slug']??'');
+        $result=AzzuraContentSeo::analyze($v,$slug,$r->boolean('has_poster'));
+        $v['body']=!empty($v['body_html'])?AzzuraArticleHtml::plain(AzzuraArticleHtml::clean($v['body_html'])):($v['body']??'');
+        $result['preview']=AzzuraSeo::articleMetadata($v,$slug);
+        return response()->json($result);
     })->middleware('throttle:120,1,article-seo-score');
     Route::post('/content/article/image',function(Request $r){
         $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
@@ -129,11 +133,14 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     })->middleware('throttle:20,1,article-image');
     Route::get('/content/article/new',fn()=>view('admin.panel',['page'=>'edit','row'=>null,'p'=>[]]));
     Route::get('/content/article/{id}',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('admin.panel',['page'=>'edit','row'=>$row,'p'=>json_decode($row->payload,true)??[]]);})->whereNumber('id');
-    Route::get('/content/article/{id}/preview',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('articles',['articles'=>[],'article'=>json_decode($row->payload,true),'preview'=>true]);})->whereNumber('id');
+    Route::get('/content/article/{id}/preview',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('articles',['articles'=>[],'article'=>json_decode($row->payload,true),'row'=>$row,'preview'=>true]);})->whereNumber('id');
     Route::post('/content/article/{id?}',function(Request $r,$id=null){
         $row=$id?DB::table('cms_items')->where('kind','article')->where('id',$id)->first():null;abort_if($id&&!$row,404);
         DB::transaction(function()use($r,$id,$row){
             $p=AzzuraCms::data($r,'article',$row?json_decode($row->payload,true):[]);
+            $old=$row?(json_decode($row->payload,true)??[]):[];
+            if(!empty($old['first_published_at']))$p['first_published_at']=$old['first_published_at'];
+            elseif($r->boolean('published')&&(!$row||!$row->published))$p['first_published_at']=now()->toIso8601String();
             $slug=$row?$row->slug:AzzuraCms::articleSlug($r,$p['title']);
             $result=AzzuraContentSeo::analyze($p,$slug);
             $p['content_seo']=['score'=>$result['score'],'version'=>$result['version']];
