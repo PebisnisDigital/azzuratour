@@ -1,0 +1,30 @@
+name: Verify live Umroh Prive Dropbox gallery
+on:
+  push:
+    branches: [audit/prive-dropbox-gallery-20261210]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install playwright
+      - run: |
+          node <<'JS'
+          const {chromium}=require('playwright');const assert=require('node:assert/strict');
+          (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+          for(const [name,viewport] of [['desktop',{width:1440,height:900}],['mobile',{width:390,height:844}]]){
+            const p=await b.newPage({viewport});await p.goto('https://azzuratour.up.railway.app/?prive-audit='+Date.now(),{waitUntil:'domcontentloaded'});
+            const section=p.locator('#umroh-prive'),links=section.locator('[data-prive-photo]');assert.equal(await links.count(),7);
+            const d=await section.evaluate(async el=>{const imgs=Array.from(el.querySelectorAll('[data-prive-photo] img'));imgs.forEach(img=>img.loading='eager');return Promise.all(imgs.map(async img=>{try{await img.decode();}catch(e){}return {width:img.naturalWidth,height:img.naturalHeight,src:img.src};}));});
+            console.log(name,'DROPBOX IMAGES',JSON.stringify(d.map(x=>[x.width,x.height])));assert.ok(d.every(x=>x.width>0&&x.height>0&&new URL(x.src).hostname==='www.dropbox.com'));
+            const layout=await section.evaluate(el=>{const r=s=>el.querySelector(s).getBoundingClientRect();return {copy:r('.prive-copy').bottom,gallery:r('.halalove-gallery-block').top,galleryBottom:r('.halalove-gallery-block').bottom,cta:r('.prive-inquiry').top,overflow:document.documentElement.scrollWidth>innerWidth}});
+            assert.ok(layout.copy<layout.gallery&&layout.galleryBottom<layout.cta&&!layout.overflow);
+            await links.first().click();const dialog=p.locator('#prive-lightbox');assert.ok(await dialog.evaluate(e=>e.open));await p.locator('#prive-full-photo').evaluate(e=>e.decode());
+            await dialog.locator('.hala-next').click();await p.waitForFunction(()=>document.querySelector('#prive-full-photo').classList.contains('hala-fade'));await p.waitForTimeout(250);const opacity=await p.locator('#prive-full-photo').evaluate(e=>Number(getComputedStyle(e).opacity));assert.ok(opacity>0&&opacity<1);assert.equal(await dialog.locator('.hala-counter').textContent(),'2 / 7');
+            await dialog.locator('[data-prive-thumb="6"]').click();await p.waitForFunction(()=>document.querySelector('#prive-full-photo').src.includes('17.47.13'));await p.locator('#prive-full-photo').evaluate(e=>e.decode());assert.equal(await dialog.locator('.hala-counter').textContent(),'7 / 7');assert.equal(await p.locator('#prive-full-photo').evaluate(e=>getComputedStyle(e).objectFit),'contain');
+            await dialog.locator('.hala-close').click();await p.waitForFunction(()=>document.body.style.overflow==='');await p.locator('#halalove [data-hala-photo="0"]').click();assert.ok(await p.locator('#hala-lightbox').evaluate(e=>e.open));assert.equal(await p.locator('#prive-lightbox').evaluate(e=>e.open),false);await p.locator('#hala-lightbox .hala-close').click();
+            console.log(name,'PASS all seven remote images, gallery order, independent lightboxes, fade, thumbnails, original HalaLove');await p.close();
+          }await b.close();})().catch(e=>{console.error(e);process.exit(1)});
+          JS
