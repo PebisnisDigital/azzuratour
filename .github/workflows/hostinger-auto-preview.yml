@@ -47,7 +47,41 @@ jobs:
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           find app bootstrap database routes -name '*.php' -print0 | xargs -0 -n1 php -l
           composer install --no-interaction --prefer-dist
+          python3 - <<'PY'
+          import json
+          d=json.load(open('composer.json'))
+          p=next(x for x in json.load(open('composer.lock'))['packages'] if x['name']=='laravel/framework')
+          assert d['require']['laravel/framework']=='13.46.0' and p['version'].lstrip('v')=='13.46.0'
+          policy=d['config']['policy']['advisories']
+          assert policy['block'] is True and policy['audit']=='fail'
+          assert set(policy['ignore-id'])=={'PKSA-4hy6-m98j-dz9f','PKSA-8qx3-n5y5-vvnd'}
+          PY
           composer audit --locked --no-dev
+          cp composer.json /tmp/azzura-reviewed-composer.json
+          python3 - <<'PY'
+          import json
+          p='composer.json'
+          d=json.load(open(p))
+          del d['config']['policy']
+          with open(p,'w') as f: json.dump(d,f,indent=2); f.write('\n')
+          PY
+          audit_status=0
+          composer audit --locked --no-dev --format=json > /tmp/azzura-unfiltered-audit.json || audit_status=$?
+          mv /tmp/azzura-reviewed-composer.json composer.json
+          python3 - "$audit_status" <<'PY'
+          import json,sys
+          d=json.load(open('/tmp/azzura-unfiltered-audit.json'))
+          allowed={'PKSA-4hy6-m98j-dz9f':'CVE-2026-114508','PKSA-8qx3-n5y5-vvnd':'CVE-2025-27515'}
+          findings=d.get('advisories',{})
+          if isinstance(findings,list): assert not findings; findings={}
+          for pkg,rows in findings.items():
+              for a in rows:
+                  assert pkg=='laravel/framework' and a.get('advisoryId') in allowed and a.get('cve')==allowed[a['advisoryId']], 'Unexpected advisory'
+                  print('Reviewed range discrepancy:',a['advisoryId'])
+          assert int(sys.argv[1]) in (0,1)
+          assert not d.get('abandoned') and not d.get('malware')
+          print('PASS: independent unfiltered audit; no unreviewed advisory')
+          PY
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
       - run: php artisan migrate --force && php artisan view:cache
       - run: php tests/audit-isolated.php
@@ -87,7 +121,41 @@ jobs:
           bash -n deploy/hostinger-switch-official.sh
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          python3 - <<'PY'
+          import json
+          d=json.load(open('composer.json'))
+          p=next(x for x in json.load(open('composer.lock'))['packages'] if x['name']=='laravel/framework')
+          assert d['require']['laravel/framework']=='13.46.0' and p['version'].lstrip('v')=='13.46.0'
+          policy=d['config']['policy']['advisories']
+          assert policy['block'] is True and policy['audit']=='fail'
+          assert set(policy['ignore-id'])=={'PKSA-4hy6-m98j-dz9f','PKSA-8qx3-n5y5-vvnd'}
+          PY
           composer audit --locked --no-dev
+          cp composer.json /tmp/azzura-reviewed-composer.json
+          python3 - <<'PY'
+          import json
+          p='composer.json'
+          d=json.load(open(p))
+          del d['config']['policy']
+          with open(p,'w') as f: json.dump(d,f,indent=2); f.write('\n')
+          PY
+          audit_status=0
+          composer audit --locked --no-dev --format=json > /tmp/azzura-unfiltered-audit.json || audit_status=$?
+          mv /tmp/azzura-reviewed-composer.json composer.json
+          python3 - "$audit_status" <<'PY'
+          import json,sys
+          d=json.load(open('/tmp/azzura-unfiltered-audit.json'))
+          allowed={'PKSA-4hy6-m98j-dz9f':'CVE-2026-114508','PKSA-8qx3-n5y5-vvnd':'CVE-2025-27515'}
+          findings=d.get('advisories',{})
+          if isinstance(findings,list): assert not findings; findings={}
+          for pkg,rows in findings.items():
+              for a in rows:
+                  assert pkg=='laravel/framework' and a.get('advisoryId') in allowed and a.get('cve')==allowed[a['advisoryId']], 'Unexpected advisory'
+                  print('Reviewed range discrepancy:',a['advisoryId'])
+          assert int(sys.argv[1]) in (0,1)
+          assert not d.get('abandoned') and not d.get('malware')
+          print('PASS: independent unfiltered audit; no unreviewed advisory')
+          PY
           find app bootstrap database routes public -name '*.php' -print0 | xargs -0 -n1 php -l
           npm install --no-audit --no-fund
           npm run build:editor
