@@ -1,0 +1,128 @@
+name: Production acceptance audit (read only)
+on:
+  push:
+    branches: [audit/hostinger-final-20261210]
+    paths: ['.github/workflows/hostinger-production-acceptance.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: External HTTPS, public assets, SEO and access checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          url=https://azzuratour.com
+          for path in / /program /artikel /tentang-kami /kontak /daftar-affiliate /admin/login /duta/masuk /up /assets/article-editor.js /images/azzura-share-v1.jpg /robots.txt /sitemap.xml; do
+            code="$(curl -sS --max-time 25 -D "$tmp/headers" -o "$tmp/body" -w '%{http_code}' "$url$path")"
+            [[ "$code" == 200 ]] || { echo "FAIL: external $path HTTP $code"; exit 1; }
+            case "$path" in
+              /admin/login|/duta/masuk) grep -qi '^X-Robots-Tag:.*noindex' "$tmp/headers";;
+              /) if grep -qi '^X-Robots-Tag:.*noindex' "$tmp/headers"; then exit 2; fi; grep -Fq 'https://azzuratour.com' "$tmp/body";;
+              /robots.txt) grep -Fxq 'Sitemap: https://azzuratour.com/sitemap.xml' "$tmp/body";;
+              /sitemap.xml) python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]); ns={"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}; locs=[x.text for x in r.findall(".//s:loc",ns)]; assert "https://azzuratour.com/" in locs and all(x.startswith("https://azzuratour.com/") for x in locs); print("PASS: external sitemap has",len(locs),"official URLs")' "$tmp/body";;
+              /assets/article-editor.js) test -s "$tmp/body"; grep -Eqi '^Content-Type:.*(javascript|ecmascript)' "$tmp/headers";;
+              /images/azzura-share-v1.jpg) grep -Eqi '^Content-Type:.*image/jpeg' "$tmp/headers";;
+            esac
+            echo "PASS: external $path HTTP 200"
+          done
+          for path in /.env /.git/config /composer.json /vendor/autoload.php /azzura-private/preview-password; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 403 || "$code" == 404 ]] || { echo "FAIL: private path HTTP $code"; exit 3; }
+          done
+          echo 'PASS: external sensitive path protection'
+          code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://azzuratour.up.railway.app/)"
+          [[ "$code" == 503 ]]
+          echo 'PASS: Railway remains in maintenance'
+      - name: Verify exact main release, anonymous protection and restored data
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          chmod 700 "$tmp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$tmp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$tmp/known_hosts"
+          chmod 600 "$tmp/key" "$tmp/known_hosts"
+          script="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          site="$HOME/domains/azzuratour.com"
+          root="$site/azzura-private"
+          pub="$site/public_html"
+          sha="$(php -r '$s=file_get_contents($argv[1]); if(preg_match("~releases/([a-f0-9]{40})~",$s,$m)) echo $m[1];' "$pub/index.php")"
+          [[ "$sha" == 49ee0e7a3ca08f90bd345c9de1ffdd1dbca62215 ]] || { echo 'STOP: expected main release is not active'; exit 2; }
+          echo 'PASS: exact main release active'
+          work="$(mktemp -d "$root/.final-audit-XXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          url=https://rainy-lavenderblush-gazelle-28.hostingersite.com
+          grep -Fq 'AZZURA_OFFICIAL_LIVE' "$pub/index.php"
+          echo 'PASS: official live entrypoint active'
+          for path in /admin/login /duta/masuk /program /artikel /daftar-affiliate /assets/article-editor.js /images/azzura-share-v1.jpg; do
+            code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 200 ]] || { echo "FAIL: $path HTTP $code"; exit 3; }
+            echo "PASS: $path HTTP 200"
+          done
+          for path in /admin /admin/content/article /admin/content/article/seo-dashboard /admin/seo-integrations /admin/affiliate /admin/affiliate/commissions /admin/affiliate/withdrawals /admin/jamaah /admin/checkout /duta; do
+            code="$(curl -sS --max-time 20 -D "$work/headers" -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 302 ]] || { echo "FAIL: anonymous $path HTTP $code"; exit 4; }
+            if [[ "$path" == /duta ]]; then grep -Eqi '^Location:.*\/duta/masuk' "$work/headers"; else grep -Eqi '^Location:.*\/admin/login' "$work/headers"; fi
+            echo "PASS: anonymous $path redirects to login"
+          done
+          cd "$root/releases/$sha"
+          php artisan migrate:status > "$work/migrations"
+          if grep -qi Pending "$work/migrations"; then echo 'FAIL: pending migration'; exit 6; fi
+          echo 'PASS: migration history current'
+          php <<'PHP'
+          <?php
+          try {
+            require 'vendor/autoload.php';
+            $app=require 'bootstrap/app.php';
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            $db=Illuminate\Support\Facades\DB::connection();
+            $db->statement('SET TRANSACTION READ ONLY');
+            $db->beginTransaction();
+            $admins=$db->table('portal_admin_accounts')->where('enabled',true)->whereNotNull('password_hash')->where('role','superadmin')->count();
+            if($admins<1)throw new RuntimeException('No active superadmin');
+            echo "PASS: active named superadmins: $admins\n";
+            $n=$db->table('affiliate_accounts')->count();
+            $joined=$db->table('affiliate_accounts as a')->join('affiliate_applications as p','p.id','=','a.application_id')->count();
+            if($n!==$joined)throw new RuntimeException('Orphan affiliate');
+            echo "PASS: affiliate account/profile relationships: $joined/$n\n";
+            foreach(['cms_items','cms_media','jamaah_transactions','jamaah_payment_entries','commission_withdrawals'] as $t){
+              echo "PASS: $t readable; rows: ".$db->table($t)->count()."\n";
+            }
+            $row=$db->table('google_seo_settings')->where('id',1)->first();
+            if(!$row)throw new RuntimeException('Missing settings');
+            $n=0;
+            foreach(['psi_key','client_secret','refresh_token'] as $field){
+              if(!empty($row->$field)){
+                Illuminate\Support\Facades\Crypt::decryptString($row->$field);
+                $n++;
+              }
+            }
+            echo "PASS: Google settings readable; encrypted nonempty fields verified: $n\n";
+            $db->rollBack();
+            echo "PASS: read-only database checks completed\n";
+          }catch(Throwable $e){if(isset($db)&&$db->transactionLevel()>0)$db->rollBack();fwrite(STDERR,"FAIL: read-only database audit; details withheld\n");exit(1);}
+          PHP
+          REMOTE
+          )"
+          ssh -T -i "$tmp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$tmp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$script")"
