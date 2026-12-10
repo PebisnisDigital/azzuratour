@@ -1,0 +1,79 @@
+name: Verify final Railway snapshot before production cutover
+on:
+  push:
+    branches: [handover/final-db-compare]
+    paths: ['.github/workflows/hostinger-final-db-compare.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Compare verified SQL snapshots without disclosing data
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          script="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          root="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com/azzura-private"
+          cd "$root/backups"
+          for f in azzuratour.sql.gz azzuratour-final.sql.gz; do
+            test -f "$f" && test ! -L "$f"
+            gzip -t "$f"
+          done
+          printf '%s  %s\n' dd4f689e4fcfe93a43af3dafd3be7f0ba8668836563e4481461b0f753c8921e2 azzuratour.sql.gz 653133e93ba7be96a3edfcbf64341c46e75f330c0a0b352670b17146ca498521 azzuratour-final.sql.gz | sha256sum -c -
+          echo 'PASS: both source snapshots verified'
+          code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://azzuratour.up.railway.app/)"
+          echo "Railway HTTP status: $code"
+          [[ "$code" == 503 ]] || { echo 'STOP: Railway no longer in maintenance; new snapshot required'; exit 2; }
+          echo 'PASS: Railway public route returns maintenance response'
+          php <<'PHP'
+          <?php
+          function snapshot($path){
+            $f=gzopen($path,'rb'); if(!$f)throw new RuntimeException('open failed');
+            $all=hash_init('sha256');$sections=[];$current='__header__';
+            while(!gzeof($f)){
+              $line=gzgets($f); if($line===false)break;
+              if(preg_match('/^-- Dump completed on /',$line))continue;
+              hash_update($all,$line);
+              if(preg_match('/^-- Table structure for table `([A-Za-z0-9_]+)`/',$line,$m))$current=$m[1];
+              if(!isset($sections[$current]))$sections[$current]=hash_init('sha256');
+              hash_update($sections[$current],$line);
+            }
+            gzclose($f);foreach($sections as $k=>$h)$sections[$k]=hash_final($h);
+            return [hash_final($all),$sections];
+          }
+          try{
+            [$a,$as]=snapshot('azzuratour.sql.gz');
+            [$b,$bs]=snapshot('azzuratour-final.sql.gz');
+            $keys=array_unique(array_merge(array_keys($as),array_keys($bs)));
+            echo 'Final snapshot table sections: '.(count($bs)-1).PHP_EOL;
+            if(hash_equals($a,$b)){echo "PASS: SQL snapshots identical except dump completion timestamp\n";exit(0);}
+            echo "NOTICE: SQL snapshots differ; no database changes made\n";
+            foreach($keys as $k)if(($as[$k]??null)!==($bs[$k]??null))echo "Changed section: ".$k.PHP_EOL;
+          }catch(Throwable $e){fwrite(STDERR,"STOP: snapshot comparison failed; details withheld\n");exit(1);}
+          PHP
+          REMOTE
+          )"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$script")"
