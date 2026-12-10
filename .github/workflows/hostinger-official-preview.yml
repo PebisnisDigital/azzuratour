@@ -1,0 +1,124 @@
+name: Activate guarded official-domain preview
+on:
+  push:
+    branches: [handover/final-db-compare]
+    paths: ['.github/workflows/hostinger-official-preview.yml']
+permissions:
+  contents: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  activate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Verify maintenance and publish protected official preview with rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          remote="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          sha=ea4ec45b955f96cc7e7ca21ffc8ad52a315694cf
+          preview="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          site="$HOME/domains/azzuratour.com"
+          root="$site/azzura-private"
+          app="$root/releases/$sha"
+          pub="$site/public_html"
+          test -d "$pub" && test ! -L "$pub" && test ! -L "$root"
+          test -f "$app/.env" && test ! -L "$app/.env"
+          grep -Fxq 'APP_URL="https://azzuratour.com"' "$app/.env"
+          grep -Fxq 'AZZURA_INDEX_PUBLIC="false"' "$app/.env"
+          test "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://azzuratour.up.railway.app/)" = 503
+          echo 'PASS: Railway remains in maintenance'
+          test ! -e "$root/preview-password" && test ! -L "$root/preview-password"
+          test -s "$preview/azzura-private/preview-password"
+          grep -Fq 'Private preview' "$preview/public_html/index.php"
+          grep -Fq 'Preview read-only:' "$preview/public_html/index.php"
+          grep -Fq "$sha" "$preview/public_html/index.php"
+          while IFS= read -r -d '' f; do
+            case "$(basename "$f")" in
+              index.php|index.html|default.php|default.html|.htaccess|.well-known) ;;
+              *) echo 'STOP: unreviewed public entries'; exit 2;;
+            esac
+          done < <(find "$pub" -mindepth 1 -maxdepth 1 -print0)
+          if find "$app/public" -type l -print -quit | grep -q .; then echo 'STOP: public symlink'; exit 3; fi
+          work="$(mktemp -d "$root/.official-preview-XXXXXX")"
+          old="$(mktemp -d "$root/backups/original-public-XXXXXX")"
+          rollback=0
+          cleanup(){
+            status=$?
+            trap - EXIT
+            if [[ "$rollback" == 1 ]]; then
+              echo 'Attempting restore of original official public files'
+              if rsync -a --delete --exclude='/.well-known/' "$old/" "$pub/"; then
+                rm -f "$root/preview-password"
+                echo 'PASS: original public files restored'
+              else
+                echo 'STOP: rollback needs operator review'
+              fi
+            fi
+            rm -rf "$work"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          mkdir "$work/public"
+          rsync -a "$app/public/" "$work/public/"
+          cp "$preview/public_html/index.php" "$work/public/index.php"
+          cp "$preview/public_html/.htaccess" "$work/public/.htaccess"
+          php -l "$work/public/index.php"
+          find "$work/public" -type d -exec chmod 755 {} +
+          find "$work/public" -type f -exec chmod 644 {} +
+          rsync -a --exclude='/.well-known/' "$pub/" "$old/"
+          echo 'PASS: original public files backed up privately'
+          install -m 600 "$preview/azzura-private/preview-password" "$root/preview-password"
+          rollback=1
+          rsync -a --delete --exclude='/.well-known/' "$work/public/" "$pub/"
+          url=https://azzuratour.com
+          code="$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/")"
+          [[ "$code" == 401 ]] || { echo "STOP: anonymous homepage HTTP $code"; exit 4; }
+          echo 'PASS: unauthenticated official preview blocked'
+          printf 'user = "azzura-preview:%s"\n' "$(cat "$root/preview-password")" > "$work/curl-config"
+          for path in / /program /artikel /admin/login /duta/masuk /up; do
+            code="$(curl -sS --config "$work/curl-config" --max-time 20 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$url$path")"
+            [[ "$code" == 200 ]] || { echo "STOP: $path HTTP $code"; exit 5; }
+            grep -qi '^X-Robots-Tag:.*noindex' "$work/headers"
+            echo "PASS: official $path HTTP 200, noindex"
+          done
+          for path in /admin /duta; do
+            code="$(curl -sS --config "$work/curl-config" --max-time 20 -D "$work/headers" -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 302 ]]
+            echo "PASS: official $path requires application login"
+          done
+          for path in /.env /composer.json /vendor/autoload.php /azzura-private/preview-password; do
+            code="$(curl -sS --config "$work/curl-config" --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 403 || "$code" == 404 ]]
+          done
+          echo 'PASS: private files not served'
+          for path in /admin/checkout /duta/withdrawals /duta/masuk; do
+            code="$(curl -sS --config "$work/curl-config" --max-time 20 -X POST -o /dev/null -w '%{http_code}' "$url$path")"
+            [[ "$code" == 403 ]]
+          done
+          echo 'PASS: preview business write routes blocked'
+          rollback=0
+          echo 'PASS: official domain protected preview active; no migration or DNS change'
+          REMOTE
+          )"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$remote")"
