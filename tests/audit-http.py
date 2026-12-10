@@ -42,7 +42,8 @@ def login():
     code,h,_=call(admin,'/admin/login',{'_token':csrf(body),'email':os.environ['AZZURA_ADMIN_EMAIL'],'password':os.environ['AZZURA_ADMIN_PASSWORD']})
     return code==302 and p.urlparse(h['Location']).path=='/admin'
 check('admin login via actual HTTP session',login)
-check('admin screens render',lambda:pages(admin,['/admin','/admin/content/article','/admin/content/article/new','/admin/affiliate','/admin/affiliate/new','/admin/affiliate/1','/admin/affiliate/commissions','/admin/affiliate/programs','/admin/affiliate/locks','/admin/jamaah','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals','/admin/affiliate/withdrawals/1']))
+check('admin root redirects to Artikel & Blog',lambda: (lambda r:r[0]==302 and p.urlparse(r[1]['Location']).path=='/admin/content/article')(call(admin,'/admin')))
+check('admin screens render',lambda:pages(admin,['/admin/content/article/seo-dashboard','/admin/seo-integrations','/admin/analytics','/admin/content/article','/admin/content/article/new','/admin/affiliate','/admin/affiliate/new','/admin/affiliate/1','/admin/affiliate/commissions','/admin/affiliate/programs','/admin/affiliate/locks','/admin/jamaah','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals','/admin/affiliate/withdrawals/1']))
 def draft():
     _,_,body=call(admin,'/admin/content/article/new')
     code,h,_=call(admin,'/admin/content/article',{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description'})
