@@ -1,7 +1,7 @@
-name: Verify short affiliate links in isolated MySQL
+name: Production handover financial regression (isolated MySQL)
 on:
   push:
-    branches: [audit/short-affiliate-20261209]
+    branches: [audit/production-finance-20261210]
 permissions:
   contents: read
 jobs:
