@@ -1,0 +1,181 @@
+name: Azzura official go-live after verified main deployment
+on:
+  push:
+    branches: [handover/official-go-live-20261210]
+    paths: ['.github/workflows/hostinger-go-live.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: azzura-hostinger-private-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Require verified main deployment and publish with rollback
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          sha=49ee0e7a3ca08f90bd345c9de1ffdd1dbca62215
+          repo=PebisnisDigital/azzuratour
+          [[ "$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)" == "$sha" ]]
+          [[ "$(gh run view 48598864745 -R "$repo" --json headSha,conclusion --jq '.headSha + ":" + .conclusion')" == "$sha:success" ]] || { echo 'STOP: main deployment has not succeeded; public access unchanged'; exit 1; }
+          echo 'PASS: exact main deployment succeeded'
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            [[ -n "${!key}" ]] || { echo "Missing $key"; exit 1; }
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          script="$(cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          sha=49ee0e7a3ca08f90bd345c9de1ffdd1dbca62215
+          site="$HOME/domains/azzuratour.com"
+          root="$site/azzura-private"
+          pub="$site/public_html"
+          app="$root/releases/$sha"
+          preview="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+          url=https://azzuratour.com
+          test -d "$pub" && test ! -L "$pub" && test ! -L "$root" && test ! -L "$app"
+          test -f "$pub/index.php" && test ! -L "$pub/index.php"
+          test -f "$app/.env" && test ! -L "$app/.env"
+          grep -Fq 'Private preview' "$pub/index.php"
+          grep -Fq 'Preview read-only:' "$pub/index.php"
+          grep -Fq "$sha" "$pub/index.php"
+          grep -Fxq 'APP_URL="https://azzuratour.com"' "$app/.env"
+          grep -Fxq 'AZZURA_INDEX_PUBLIC="false"' "$app/.env"
+          [[ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://azzuratour.up.railway.app/)" == 503 ]]
+          [[ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$url/")" == 401 ]]
+          [[ "$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' https://rainy-lavenderblush-gazelle-28.hostingersite.com/)" == 401 ]]
+          echo 'PASS: legacy Railway in maintenance, both Hostinger previews protected'
+          backup="$preview/azzura-private/backups/azzuratour-final.sql.gz"
+          printf '%s  %s\n' 653133e93ba7be96a3edfcbf64341c46e75f330c0a0b352670b17146ca498521 "$backup" | sha256sum -c - >/dev/null
+          gzip -t "$backup"
+          echo 'PASS: final source database backup verified'
+          cd "$app"
+          work="$(mktemp -d "$root/backups/go-live-XXXXXX")"
+          cp "$pub/index.php" "$work/index.preview.php"
+          cp "$app/.env" "$work/env.before"
+          chmod 600 "$work/env.before" "$work/index.preview.php"
+          rollback=0
+          cleanup(){
+            status=$?
+            trap - EXIT
+            if [[ "$rollback" == 1 ]]; then
+              echo 'GO LIVE check failed; restoring preview access and original configuration'
+              if install -m 644 "$work/index.preview.php" "$pub/.azzura-rollback.php" && mv -f "$pub/.azzura-rollback.php" "$pub/index.php" && install -m 600 "$work/env.before" "$app/.env.rollback" && mv -f "$app/.env.rollback" "$app/.env"; then
+                echo 'PASS: protected preview restored; database not rolled back'
+              else
+                echo 'STOP: rollback requires operator review; private backup retained'
+              fi
+            fi
+            rm -f "$work/headers" "$work/body" "$work/migrations" "$work/curl-config"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          php artisan migrate:status > "$work/migrations"
+          if grep -qi Pending "$work/migrations"; then echo 'STOP: pending migration'; exit 2; fi
+          test ! -f bootstrap/cache/config.php
+          php <<'PHP'
+          <?php
+          try {
+              require 'vendor/autoload.php';
+              $a=require 'bootstrap/app.php';
+              $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+              if(Illuminate\Foundation\Application::VERSION!=='13.46.0'||config('app.debug')||config('app.env')!=='production'||config('app.url')!=='https://azzuratour.com')exit(2);
+              $db=Illuminate\Support\Facades\DB::connection();
+              if($db->getDatabaseName()!=='u776350088_azzuratour')exit(3);
+              $db->statement('SET TRANSACTION READ ONLY');
+              $db->beginTransaction();
+              if($db->table('portal_admin_accounts')->where('enabled',true)->where('role','superadmin')->whereNotNull('password_hash')->count()<1)exit(4);
+              foreach(['cms_items','cms_media','affiliate_accounts','jamaah_transactions','jamaah_payment_entries','commission_withdrawals'] as $t)$db->table($t)->count();
+              $db->rollBack();
+              echo "PASS: Laravel 13 production configuration and read-only database checks\n";
+          } catch(Throwable $e){fwrite(STDERR,"STOP: application/database readiness check failed\n");exit(1);}
+          PHP
+          # Keep original credentials, APP_KEY, database, and URL. Ensure HTTPS-only session cookies.
+          rollback=1
+          awk '!/^SESSION_SECURE_COOKIE=/' "$app/.env" > "$app/.env.next"
+          printf '\nSESSION_SECURE_COOKIE=true\n' >> "$app/.env.next"
+          chmod 600 "$app/.env.next"
+          mv -f "$app/.env.next" "$app/.env"
+          php -r 'require "vendor/autoload.php"; $a=require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); exit(config("session.secure")===true?0:1);'
+          php artisan view:cache >/dev/null
+          cat > "$work/index.live.php" <<'PHP'
+          <?php
+          declare(strict_types=1);
+          // AZZURA_OFFICIAL_LIVE
+          $root=dirname(__DIR__).'/azzura-private';
+          $appRoot=$root.'/releases/49ee0e7a3ca08f90bd345c9de1ffdd1dbca62215';
+          define('LARAVEL_START',microtime(true));
+          require $appRoot.'/vendor/autoload.php';
+          $app=require $appRoot.'/bootstrap/app.php';
+          $app->usePublicPath(__DIR__);
+          $app->handleRequest(Illuminate\Http\Request::capture());
+          PHP
+          php -l "$work/index.live.php"
+          install -m 644 "$work/index.live.php" "$pub/.azzura-live.php"
+          mv -f "$pub/.azzura-live.php" "$pub/index.php"
+          request(){
+            code="$(curl -sS --max-time 20 -D "$work/headers" -o "$work/body" -w '%{http_code}' "$url$1")"
+          }
+          for path in / /program /artikel /tentang-kami /kontak /daftar-affiliate /admin/login /duta/masuk /up; do
+            request "$path"
+            [[ "$code" == 200 ]] || { echo "STOP: public $path HTTP $code"; exit 5; }
+            echo "PASS: public $path HTTP 200"
+          done
+          for path in /admin /duta; do
+            request "$path"
+            [[ "$code" == 302 ]]
+            if [[ "$path" == /admin ]]; then grep -Eqi '^Location:.*\/admin/login' "$work/headers"; else grep -Eqi '^Location:.*\/duta/masuk' "$work/headers"; fi
+            echo "PASS: $path still requires application login"
+          done
+          for path in /.env /composer.json /vendor/autoload.php /azzura-private/preview-password /.git/config; do
+            request "$path"
+            [[ "$code" == 403 || "$code" == 404 ]] || { echo 'STOP: unexpected private path response'; exit 6; }
+          done
+          echo 'PASS: sensitive files inaccessible'
+          code="$(curl -sS --max-time 20 -X POST -D "$work/headers" -o /dev/null -w '%{http_code}' "$url/admin/checkout")"
+          case "$code" in 419|403) ;; 302) grep -Eqi '^Location:.*\/admin/login' "$work/headers";; *) echo 'STOP: anonymous write not rejected'; exit 7;; esac
+          echo 'PASS: anonymous checkout write rejected'
+          # Indexing is enabled only after application access and protection checks pass.
+          sed 's/^AZZURA_INDEX_PUBLIC="false"$/AZZURA_INDEX_PUBLIC="true"/' "$app/.env" > "$app/.env.next"
+          grep -Fxq 'AZZURA_INDEX_PUBLIC="true"' "$app/.env.next"
+          chmod 600 "$app/.env.next"
+          mv -f "$app/.env.next" "$app/.env"
+          request /
+          [[ "$code" == 200 ]]
+          if grep -Eqi '^X-Robots-Tag:.*noindex' "$work/headers" || grep -Eqi '<meta[^>]+name=["\x27]robots["\x27][^>]+content=["\x27][^"\x27]*noindex' "$work/body"; then echo 'STOP: public homepage still noindex'; exit 8; fi
+          request /robots.txt
+          [[ "$code" == 200 ]]
+          grep -Fxq 'Sitemap: https://azzuratour.com/sitemap.xml' "$work/body"
+          if grep -Eq '^Disallow:[[:space:]]*/[[:space:]]*$' "$work/body"; then echo 'STOP: robots blocks entire site'; exit 9; fi
+          request /sitemap.xml
+          [[ "$code" == 200 ]]
+          grep -Fq '<loc>https://azzuratour.com/</loc>' "$work/body"
+          php -r '$d=new DOMDocument(); if(!@$d->load($argv[1],LIBXML_NONET))exit(1); if($d->documentElement->localName!=="urlset")exit(2); foreach($d->getElementsByTagName("loc") as $x)if(!str_starts_with($x->textContent,"https://azzuratour.com/"))exit(3); echo "PASS: valid official XML sitemap, ".$d->getElementsByTagName("loc")->length." URLs".PHP_EOL;' "$work/body"
+          for path in /admin/login /duta/masuk; do
+            request "$path"
+            [[ "$code" == 200 ]]
+            grep -qi '^X-Robots-Tag:.*noindex' "$work/headers"
+          done
+          echo 'PASS: public indexing enabled; private portal pages noindex'
+          rollback=0
+          echo 'PASS: AZZURATOUR.COM GO LIVE; no database mutation or migration performed by deployment'
+          REMOTE
+          )"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=25 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" "bash -c $(printf '%q' "$script")"
