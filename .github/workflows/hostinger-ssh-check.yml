@@ -1,0 +1,43 @@
+name: Hostinger SSH read-only check
+on:
+  push:
+    branches: [handover/hostinger-ssh-check]
+    paths: ['deploy/hostinger-ssh-check.trigger']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+      SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+      SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+      SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+      SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+    steps:
+      - name: Verify access to Azzura temporary site only
+        shell: bash
+        run: |
+          set -euo pipefail
+          for key in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER SSH_KNOWN_HOSTS; do
+            if [[ -z "${!key}" ]]; then echo "Required connection setting missing: $key"; exit 1; fi
+          done
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          chmod 700 "$temp"
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$temp/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$temp/known_hosts"
+          chmod 600 "$temp/key" "$temp/known_hosts"
+          ssh -T -i "$temp/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp/known_hosts" -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" '
+            set -eu
+            target="$HOME/domains/rainy-lavenderblush-gazelle-28.hostingersite.com"
+            test -d "$target/public_html"
+            test -w "$target" && test -w "$target/public_html"
+            echo "PASS: temporary site directory exists and is writable"
+            php -v | head -n 1
+            if command -v composer >/dev/null 2>&1; then composer --version; elif command -v composer2 >/dev/null 2>&1; then composer2 --version; else echo "Composer executable not found"; fi
+            for tool in tar rsync mysql; do if command -v "$tool" >/dev/null 2>&1; then echo "$tool available"; else echo "$tool not found"; fi; done
+            echo "PASS: SSH read-only check completed"
+          '
