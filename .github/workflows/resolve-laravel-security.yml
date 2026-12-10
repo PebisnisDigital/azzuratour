@@ -1,36 +1,84 @@
-name: Resolve Laravel security updates on isolated branch
+name: Diagnose Laravel advisory resolution and test supported upgrade
 on:
   push:
     branches: [fix/laravel-security-20261210]
     paths: ['.github/workflows/resolve-laravel-security.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   resolve:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: audit_only_password
+          MYSQL_DATABASE: azzura_audit
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8080
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: azzura_audit
+      DB_USERNAME: root
+      DB_PASSWORD: audit_only_password
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: 'false'
+      CACHE_STORE: array
+      LOG_CHANNEL: stderr
+      AZZURA_ADMIN_EMAIL: audit@example.invalid
+      AZZURA_ADMIN_PASSWORD: audit-only-not-production
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: mbstring, dom, pdo_mysql
           tools: composer:v2
-      - name: Resolve supported Laravel 12 patch without bypassing advisories
+      - name: Inspect advisory feed and resolve candidate without exemptions
         shell: bash
         run: |
           set -euo pipefail
-          test "$GITHUB_REF" = refs/heads/fix/laravel-security-20261210
-          composer require 'laravel/framework:^12.76' --with-all-dependencies --no-interaction --no-progress --no-scripts
+          composer --version
+          curl -fsS --max-time 30 'https://packagist.org/api/security-advisories/?packages%5B%5D=laravel%2Fframework' -o /tmp/laravel-advisories.json
+          python3 -c 'import json; d=json.load(open("/tmp/laravel-advisories.json")); a=d["advisories"]["laravel/framework"]; print("Direct Packagist advisory entries:",len(a)); [print(x.get("advisoryId"),x.get("affectedVersions"),x.get("cve")) for x in a]'
+          composer clear-cache
+          if composer require 'laravel/framework:^12.76' --with-all-dependencies --no-interaction --no-progress --no-scripts; then
+            echo 'Candidate: Laravel 12 patch'
+          else
+            echo 'Laravel 12 still blocked; testing Laravel 13 in isolated runner'
+            composer require 'php:^8.3' 'laravel/framework:^13.46' --with-all-dependencies --no-interaction --no-progress --no-scripts
+          fi
           composer validate --no-check-publish
           composer audit --locked --no-dev
           composer check-platform-reqs --no-dev
-          php -r '$l=json_decode(file_get_contents("composer.lock"),true,512,JSON_THROW_ON_ERROR); foreach($l["packages"] as $p)if($p["name"]==="laravel/framework"){if(version_compare(ltrim($p["version"],"v"),"12.76.0","<"))exit(1); echo "PASS: resolved Laravel ".$p["version"].PHP_EOL; exit(0);} exit(1);'
-          git diff --stat -- composer.json composer.lock
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- composer.json composer.lock
-          git diff --cached --quiet && { echo 'No changes'; exit 1; }
-          git commit -m "Apply audited Laravel 12 security patches"
-          git push origin HEAD:refs/heads/fix/laravel-security-20261210
-          echo 'PASS: audited dependency lock committed to isolated security branch only'
+          php -r 'require "vendor/autoload.php"; echo "PASS: resolved Laravel ".Illuminate\Foundation\Application::VERSION.PHP_EOL;'
+          mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
+          echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
+      - name: Run isolated financial and HTTP compatibility tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php artisan migrate --force
+          php artisan view:cache
+          php tests/audit-isolated.php
+          php -S 127.0.0.1:8080 -t public public/index.php >/tmp/laravel-compatibility.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
+          python3 tests/audit-http.py || { tail -n 60 /tmp/laravel-compatibility.log; exit 1; }
+          echo 'PASS: candidate dependencies and isolated regression checks'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audited-composer-candidate
+          path: |
+            composer.json
+            composer.lock
+          retention-days: 3
