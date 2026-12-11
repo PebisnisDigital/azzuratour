@@ -85,7 +85,20 @@ Route::get('/panduan-admin',function(Request $r){
     }
     $guides=array_values(array_filter(require resource_path('admin-guide.php'),fn($g)=>in_array($g['id'],['mulai','website'],true)||AzzuraAdminRoles::allows($guideRole,$g['permission']??parse_url($g['url'],PHP_URL_PATH),$g['method']??'GET')));
     $groups=collect($guides)->groupBy('group');
-    return response()->view('admin.guide',compact('guideRole','guides','groups'))->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','same-origin');
+    $manifest=resource_path('admin-guide-images/manifest.json');
+    $guideImages=is_file($manifest)?(json_decode(file_get_contents($manifest),true)??[]):[];
+    return response()->view('admin.guide',compact('guideRole','guides','groups','guideImages'))->header('Cache-Control','no-store, private')->header('X-Robots-Tag','noindex, nofollow')->header('Referrer-Policy','same-origin');
+});
+// Screenshots are generated from the isolated test database, and served only to permitted roles.
+Route::get('/panduan-admin/gambar/{file}',function(Request $r,string $file){
+    $role=AzzuraAdminRoles::role($r);
+    abort_unless(isset(AzzuraAdminRoles::ROLES[$role]),403);
+    abort_unless(preg_match('/^([a-z-]+)-([1-9][0-9]*)-([1-9][0-9]*)\.jpg$/D',$file,$m),404);
+    $g=collect(require resource_path('admin-guide.php'))->firstWhere('id',$m[1]);
+    abort_unless($g&&(in_array($g['id'],['mulai','website'],true)||AzzuraAdminRoles::allows($role,$g['permission']??parse_url($g['url'],PHP_URL_PATH),$g['method']??'GET')),403);
+    $path=resource_path('admin-guide-images/'.$file);
+    abort_unless(is_file($path)&&!is_link($path),404);
+    return response()->file($path,['Content-Type'=>'image/jpeg','Cache-Control'=>'private, no-store','X-Robots-Tag'=>'noindex, nofollow','X-Content-Type-Options'=>'nosniff']);
 });
 Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/admins',fn()=>view('admin.panel',['page'=>'admins','adminRows'=>AzzuraAdminRoles::rows(),'adminAudit'=>AzzuraAdminRoles::audit()]));
