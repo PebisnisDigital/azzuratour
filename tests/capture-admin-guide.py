@@ -15,7 +15,7 @@ with sync_playwright() as p:
     ctx.route("**/*",lambda route: route.continue_() if urlparse(route.request.url).netloc=="127.0.0.1:8080" or route.request.url.startswith(("data:","blob:")) else route.abort())
     page=ctx.new_page()
     page.set_default_timeout(10000)
-    page.add_style_tag if False else None
+    page.on('dialog',lambda d:d.accept())
     def go(path):
         r=page.goto(BASE+path,wait_until="domcontentloaded")
         assert r and r.status==200,(path,r.status if r else None)
