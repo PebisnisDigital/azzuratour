@@ -1,0 +1,152 @@
+"""Capture actual admin pages in the isolated CI database, never production."""
+import os, json, re
+from pathlib import Path
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+assert os.environ.get("APP_ENV")=="testing" and os.environ.get("DB_DATABASE")=="azzura_audit" and os.environ.get("DB_HOST")=="127.0.0.1"
+BASE="http://127.0.0.1:8080"
+OUT=Path("resources/admin-guide-images")
+OUT.mkdir(parents=True, exist_ok=True)
+manifest={}
+with sync_playwright() as p:
+    browser=p.chromium.launch(headless=True)
+    ctx=browser.new_context(viewport={"width":1440,"height":1000},device_scale_factor=1,locale="id-ID",reduced_motion="reduce",service_workers="block")
+    ctx.route("**/*",lambda route: route.continue_() if urlparse(route.request.url).netloc=="127.0.0.1:8080" or route.request.url.startswith(("data:","blob:")) else route.abort())
+    page=ctx.new_page()
+    page.set_default_timeout(10000)
+    page.add_style_tag if False else None
+    def go(path):
+        r=page.goto(BASE+path,wait_until="domcontentloaded")
+        assert r and r.status==200,(path,r.status if r else None)
+        assert urlparse(page.url).netloc=="127.0.0.1:8080"
+        page.wait_for_timeout(250)
+    def target(selector):
+        x=page.locator(selector).first
+        expect(x).to_be_visible()
+        return x
+    def capture(topic,step,caption,selector=None,mask=False):
+        item=target(selector) if selector else None
+        if item:
+            item.scroll_into_view_if_needed()
+            item.evaluate("(e)=>{e.dataset.guideOldOutline=e.style.outline;e.dataset.guideOldOffset=e.style.outlineOffset;e.style.outline='3px solid #d52222';e.style.outlineOffset='4px'}")
+        page.evaluate("document.activeElement?.blur()")
+        page.wait_for_timeout(180)
+        n=len(manifest.get(topic,{}).get(str(step),[]))+1
+        name=f"{topic}-{step}-{n}.jpg"
+        # Never show invitation or magic tokens, even on the synthetic test site.
+        masks=[page.locator("input:not([type=hidden]), textarea")] if mask else [page.locator("input[type=password],#magic-link,#admin-invite")]
+        page.screenshot(path=str(OUT/name),type="jpeg",quality=83,animations="disabled",mask=masks,mask_color="#ebe3d6")
+        if item:
+            item.evaluate("(e)=>{e.style.outline=e.dataset.guideOldOutline||'';e.style.outlineOffset=e.dataset.guideOldOffset||'';delete e.dataset.guideOldOutline;delete e.dataset.guideOldOffset}")
+        manifest.setdefault(topic,{}).setdefault(str(step),[]).append({"file":name,"caption":caption})
+        print("CAPTURE",name,flush=True)
+    def click(selector):
+        target(selector).click()
+        page.wait_for_load_state("domcontentloaded")
+        page.wait_for_timeout(250)
+    def nav(topic,step,path,caption):
+        go("/admin/content/article")
+        capture(topic,step,caption,f'.side-nav a[href="{path}"]')
+        click(f'.side-nav a[href="{path}"]')
+        assert urlparse(page.url).path==path
+    go("/admin/login")
+    capture("mulai",1,"Isi email dan password, lalu klik Masuk.","form[action='/admin/login']")
+    page.locator("#email").fill(os.environ["AZZURA_ADMIN_EMAIL"])
+    page.locator("#password").fill(os.environ["AZZURA_ADMIN_PASSWORD"])
+    click("form[action='/admin/login'] button")
+    expect(page.locator(".side-nav")).to_be_visible()
+    capture("mulai",2,"Setelah login, menu admin muncul di sidebar.",".side-nav")
+    capture("mulai",4,"Klik Keluar jika sudah selesai.","form[action='/admin/logout'] button")
+
+    nav("artikel",1,"/admin/content/article","Klik Artikel & Blog pada sidebar.")
+    capture("artikel",1,"Di daftar artikel, klik + Buat Artikel.","a.article-create")
+    click("a.article-create")
+    capture("artikel",2,"Form artikel baru: isi judul dan metadata.","#title")
+    # Editor is built from the same source as the production release.
+    editor=page.locator(".rich-editor-shell").first
+    if editor.is_visible():
+        capture("artikel",3,"Toolbar editor untuk mengatur isi artikel.",".rich-editor-shell")
+    else:
+        capture("artikel",3,"Kolom isi artikel.","#body")
+    capture("artikel",4,"Pilih thumbnail dan isi alt text.","#image")
+    capture("artikel",5,"Untuk draft, biarkan Publikasikan tidak tercentang, lalu simpan.","form button:has-text('Simpan Artikel')")
+    go("/admin/content/article/4")
+    capture("artikel",6,"Contoh artikel yang sudah disimpan dalam pengujian.","a[href='/admin/content/article/4/preview']")
+    capture("content-seo",2,"Tentukan focus keyword pada artikel.","#focus_keyword")
+    capture("content-seo",3,"Lihat skor dan pemeriksaan konten.","#content-seo-panel")
+    capture("technical",3,"Panel audit Mobile dan Desktop. Tombol nonaktif bila API belum terhubung.","#technical-seo-panel")
+    nav("seo",1,"/admin/content/article/seo-dashboard","Klik SEO Dashboard.")
+    capture("seo",2,"Pilih periode, lalu Ambil Data Google jika sudah terhubung.","#gsc-days")
+    capture("seo",4,"Cek Indeks pada baris artikel. Koneksi Google diperlukan.","button[data-inspect]")
+    nav("google",1,"/admin/seo-integrations","Buka SEO & Integrasi Google.")
+    capture("google",3,"Masukkan API Key, simpan, dan tes koneksi.","form[action='/admin/seo-integrations/psi']")
+    capture("google",6,"Form konfigurasi OAuth Search Console.","form[action='/admin/seo-integrations/gsc']")
+    capture("google",7,"Hubungkan Akun Google setelah konfigurasi disimpan.","form[action='/admin/seo-integrations/connect'] button")
+    nav("analytics",1,"/admin/analytics","Klik Live Analytics.")
+    capture("analytics",1,"Contoh kartu statistik dari database pengujian.",".traffic-grid")
+    capture("analytics",2,"Pilih periode riwayat traffic.","#tr-days")
+    capture("tracking",1,"Gulir ke Pengaturan Tracking & Analytics.","#tracking-settings")
+    capture("tracking",4,"Isi ID tracking dan simpan pengaturan.","#tracking-settings button")
+
+    nav("admin",1,"/admin/admins","Klik Daftar Admin.")
+    capture("admin",2,"Form Tambah Admin: nama, email, dan role.","form[action='/admin/admins']")
+    page.locator("#admin-name").fill("Staf Contoh")
+    page.locator("#admin-email").fill("staf-contoh@example.invalid")
+    page.locator("#admin-role").select_option("editor")
+    click("form[action='/admin/admins'] button")
+    capture("admin",3,"Undangan dibuat. Salin dan kirim pribadi (token disamarkan).","#admin-invite",mask=True)
+
+    nav("affiliate",1,"/admin/affiliate","Klik Affiliate.")
+    capture("affiliate",1,"Klik tambah affiliate.","a.btn[href='/admin/affiliate/new']")
+    click("a.btn[href='/admin/affiliate/new']")
+    capture("affiliate",2,"Form data affiliate baru.","#name")
+    capture("affiliate",3,"Periksa status dan persetujuan, lalu Simpan Affiliate.","button:has-text('Simpan Affiliate')")
+    go("/admin/affiliate/1")
+    capture("affiliate",4,"Contoh detail affiliate tersimpan.","#name")
+    capture("magic",2,"Klik Buat Magic Link pada akun yang aktif.","button:has-text('Buat Magic Link')")
+    click("button:has-text('Buat Magic Link')")
+    # Popup is populated from a real one-time test token; all fields are masked.
+    expect(page.locator("#magic-popup")).to_be_visible()
+    capture("magic",2,"Popup salin link pribadi dan teks chat (token disamarkan).","#magic-popup",mask=True)
+    click("#magic-close")
+    capture("magic",4,"Salin Link Promosi untuk dibagikan ke calon jamaah.","button:has-text('Salin Link Promosi')")
+
+    nav("komisi",1,"/admin/affiliate/commissions","Klik Pengaturan Komisi.")
+    capture("komisi",2,"Pilih jenis dan besaran komisi umum.","#global-mode")
+    capture("komisi",3,"Simpan Komisi Umum setelah diverifikasi.","button:has-text('Simpan Komisi Umum')")
+    capture("komisi",4,"Atur komisi khusus paket dan simpan.","button:has-text('Simpan Komisi Paket')")
+    nav("program",1,"/admin/affiliate/programs","Klik Program Affiliate.")
+    capture("program",2,"Tombol status promosi berada pada daftar paket.","main form[action^='/admin/affiliate/programs/'] button")
+    nav("lock",1,"/admin/affiliate/locks","Klik Lock & Cookie.")
+    capture("lock",1,"Atur durasi dan metode cookie referral.","#attribution")
+    capture("lock",2,"Pilih jenis lock sesuai kebijakan.","#lock-mode")
+    capture("lock",5,"Simpan perubahan lock setelah verifikasi.","button:has-text('Simpan Perubahan Lock')")
+
+    nav("checkout",1,"/admin/checkout","Klik Checkout Manual.")
+    capture("checkout",2,"Isi identitas jamaah dan pilih paket.","#program-id")
+    capture("checkout",3,"Klik Cek Lock Affiliate setelah mengisi WhatsApp.","#check-lock")
+    capture("checkout",4,"Isi pembayaran yang sudah diterima beserta referensinya.","#initial-payment")
+    capture("checkout",5,"Konfirmasi data dan klik Simpan Checkout.","button:has-text('Simpan Checkout')")
+    go("/admin/jamaah/1")
+    capture("checkout",6,"Contoh hasil transaksi dari pengujian, bukan transaksi klien.","main .box")
+    nav("jamaah",1,"/admin/jamaah","Klik Data Jamaah.")
+    capture("jamaah",1,"Buka detail salah satu pemesanan.","main a[href='/admin/jamaah/1']")
+    click("main a[href='/admin/jamaah/1']")
+    capture("jamaah",2,"Contoh total, pembayaran, sisa, dan status komisi.","main .box")
+    capture("jamaah",3,"Pilih tindakan pembayaran, refund, atau pembatalan.","#action")
+    capture("jamaah",6,"Simpan Catatan hanya setelah tindakan diverifikasi.","button:has-text('Simpan Catatan')")
+    nav("pencairan",1,"/admin/affiliate/withdrawals","Klik Komisi & Pencairan.")
+    capture("pencairan",1,"Buka detail pengajuan.","main a[href='/admin/affiliate/withdrawals/1']")
+    click("main a[href='/admin/affiliate/withdrawals/1']")
+    capture("pencairan",4,"Contoh hasil pencairan yang sudah tercatat dalam database pengujian.","main .box")
+    go("/admin/content/article")
+    capture("website",1,"Klik Lihat Website untuk membuka halaman publik.",'.side-nav a[href="/"]')
+    go("/")
+    capture("website",2,"Tampilan homepage dari aplikasi yang sedang diuji.")
+    ctx.close()
+    browser.close()
+expected={"mulai","admin","analytics","tracking","artikel","content-seo","technical","seo","google","affiliate","magic","komisi","program","lock","checkout","jamaah","pencairan","website"}
+assert set(manifest)==expected
+(OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
+print("PASS: captured",sum(len(v) for t in manifest.values() for v in t.values()),"real screenshots across",len(manifest),"topics",flush=True)
