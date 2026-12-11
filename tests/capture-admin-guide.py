@@ -66,7 +66,7 @@ with sync_playwright() as p:
     # Editor is built from the same source as the production release.
     editor=page.locator(".rich-editor-shell").first
     if editor.is_visible():
-        capture("artikel",3,"Toolbar editor untuk mengatur isi artikel.",".rich-editor-shell")
+        capture("artikel",3,"Toolbar editor untuk mengatur isi artikel.",".rich-toolbar")
     else:
         capture("artikel",3,"Kolom isi artikel.","#body")
     capture("artikel",4,"Pilih thumbnail dan isi alt text.","#image")
@@ -157,6 +157,25 @@ with sync_playwright() as p:
     capture("website",1,"Klik Lihat Website untuk membuka halaman publik.",'.side-nav a[href="/"]')
     go("/")
     capture("website",2,"Tampilan homepage dari aplikasi yang sedang diuji.")
+    (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
+    go("/panduan-admin")
+    page.locator("#mulai .tutorial-steps summary").click()
+    first=page.locator("#mulai .guide-zoom").first
+    expect(first).to_be_visible()
+    first.locator("img").scroll_into_view_if_needed()
+    expect(first.locator("img")).to_have_js_property("complete",True)
+    assert first.locator("img").evaluate("(e)=>e.naturalWidth")>0
+    first.click()
+    expect(page.locator("#guide-dialog")).to_be_visible()
+    page.locator("#guide-dialog-close").click()
+    expect(page.locator("#guide-dialog")).not_to_be_visible()
+    anon=browser.new_context()
+    try:
+        denied=anon.request.get(BASE+"/panduan-admin/gambar/mulai-1-1.jpg")
+        assert denied.status==403,denied.status
+    finally:
+        anon.close()
+    print("PASS: private screenshots render, enlarge and reject anonymous access",flush=True)
     ctx.close()
     browser.close()
 expected={"mulai","admin","analytics","tracking","artikel","content-seo","technical","seo","google","affiliate","magic","komisi","program","lock","checkout","jamaah","pencairan","website"}
