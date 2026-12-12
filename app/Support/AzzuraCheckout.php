@@ -13,7 +13,9 @@ class AzzuraCheckout {
   $v=$r->validate(['whatsapp'=>'required|string|max:24']);$phone=AzzuraDutaManual::phone($v['whatsapp']);
   $s=AzzuraReferral::settings();$l=DB::table('jamaah_affiliate_locks')->where('whatsapp',$phone)->first();
   $a=$s->lock_enabled&&AzzuraReferral::lockActive($l)?AzzuraDutaManual::query()->where('a.id',$l->affiliate_id)->first():null;
-  return ['phone'=>$phone,'locked'=>(bool)$a,'affiliate_id'=>$a->id??null,'name'=>$a->name??null,'code'=>$a->code??null,'enabled'=>$a?(bool)$a->enabled&&$a->status==='approved':null];
+  $claim=AzzuraDutaLeads::pending($phone);$source=$a?'lock':null;
+  if(!$a&&$claim){$a=AzzuraDutaManual::query()->where('a.id',$claim->affiliate_id)->first();$source='claim';}
+  return ['phone'=>$phone,'source'=>$source,'locked'=>(bool)$a,'affiliate_id'=>$a->id??null,'name'=>$a->name??null,'code'=>$a->code??null,'enabled'=>$a?(bool)$a->enabled&&$a->status==='approved':null];
  }
  public static function create(Request $r):int {
   $v=$r->validate(['checkout_key'=>'required|uuid','name'=>'required|string|max:100','whatsapp'=>'required|string|max:24','email'=>'nullable|email|max:150','program_id'=>'required|integer|min:1','room'=>'required|string|max:30','quantity'=>'required|integer|min:1|max:100','affiliate_id'=>'nullable|integer|min:1','initial_payment'=>'required|integer|min:0|max:2000000000','reference'=>'nullable|string|max:150','admin_note'=>'nullable|string|max:2000','confirmed'=>'accepted']);
@@ -39,6 +41,11 @@ class AzzuraCheckout {
     if($lock->mode==='transaction')AzzuraFinance::fail('whatsapp','Masih ada transaksi aktif yang mengunci nomor ini. Selesaikan transaksi tersebut atau koreksi lock melalui admin.');
     $affiliate=(int)$lock->affiliate_id;
    }
+   $claim=AzzuraDutaLeads::pending($phone,true);
+   if($eligible&&$claim){
+    if($affiliate!==null&&$affiliate!==(int)$claim->affiliate_id)AzzuraFinance::fail('affiliate_id','Calon jamaah terdaftar pada Duta lain. Verifikasi atau tolak pendaftaran di Data Jamaah terlebih dahulu.');
+    $affiliate=(int)$claim->affiliate_id;
+   }
    $mode='disabled';$value=0;$commission=0;
    if($affiliate){
     $a=DB::table('affiliate_accounts')->where('id',$affiliate)->lockForUpdate()->first();
@@ -52,6 +59,7 @@ class AzzuraCheckout {
    $name=$p['name']??$row->slug;
    $lead=DB::table('consultation_leads')->insertGetId(['affiliate_id'=>$affiliate,'name'=>$v['name'],'whatsapp'=>$phone,'program'=>$name,'status'=>'closed','consented_at'=>now(),'created_at'=>now(),'updated_at'=>now()]);
    $id=DB::table('jamaah_transactions')->insertGetId(['lead_id'=>$lead,'affiliate_id'=>$affiliate,'program'=>$name,'program_id'=>$row->id,'room'=>$v['room'],'quantity'=>(int)$v['quantity'],'unit_price'=>(int)$unit,'total'=>$total,'paid_amount'=>0,'email'=>$v['email']??null,'admin_note'=>$v['admin_note']??null,'checkout_key'=>$v['checkout_key'],'commission_mode'=>$mode,'commission_value'=>$value,'commission_amount'=>$commission,'status'=>'pending','created_at'=>now(),'updated_at'=>now()]);
+   if($eligible&&$claim)AzzuraDutaLeads::convert($claim,$id,$r);
    if($paid>0)self::entry($id,'payment',$paid,$v['reference']??null,'Pembayaran awal diverifikasi admin.');
    if($s->lock_enabled&&$affiliate&&!$active){
     $mode=$s->lock_mode;
