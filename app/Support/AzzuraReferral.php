@@ -44,7 +44,16 @@ class AzzuraReferral {
   return "\nKode referral Duta Baitullah: ".$a->code;
  }
  public static function message(string $text,?string $slug=null):string {return $text.self::suffix($slug);}
- public static function wa(string $text,?string $slug=null):string {return 'https://wa.me/'.AzzuraSite::whatsapp().'?text='.rawurlencode(self::message($text,$slug));}
+ // Use the approved referral account's current contact; do not trust URL-supplied phone numbers.
+ public static function contact(){
+  $a=self::current(request());if(!$a)return null;
+  try{AzzuraDutaManual::phone((string)$a->whatsapp);}catch(ValidationException $e){return null;}
+  return $a;
+ }
+ public static function whatsapp():string {
+  $a=self::contact();return $a?AzzuraDutaManual::phone((string)$a->whatsapp):AzzuraSite::whatsapp();
+ }
+ public static function wa(string $text,?string $slug=null):string {return 'https://wa.me/'.self::whatsapp().'?text='.rawurlencode(self::message($text,$slug));}
  public static function lockActive($lock):bool {
   if(!$lock||$lock->released_at)return false;
   if($lock->mode==='days'&&(!$lock->locked_until||\Illuminate\Support\Carbon::parse($lock->locked_until)->lte(now())))return false;
