@@ -99,7 +99,7 @@ for path in /.env /composer.json /vendor/autoload.php /azzura-private/preview-pa
   code="$(curl -sS "${curl_args[@]}" --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
   [[ "$code" == 403 || "$code" == 404 ]] || { echo 'STOP: unexpected sensitive path response'; exit 6; }
 done
-for path in /admin /duta /duta/crm /duta/notifikasi; do
+for path in /admin /duta /duta/crm /duta/notifikasi /duta/agenda; do
   code="$(curl -sS "${curl_args[@]}" --max-time 20 -D "$work/headers" -o /dev/null -w '%{http_code}' "$url$path")"
   [[ "$code" == 302 ]]
   if [[ "$path" == /admin ]]; then grep -Eqi '^Location:.*\/admin/login' "$work/headers"; else grep -Eqi '^Location:.*\/duta/masuk' "$work/headers"; fi
