@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Official-domain releases preserve current access mode. No schema migration or public cutover.
+# Official-domain releases preserve access mode; only explicitly approved additive Duta schema may run.
 set -euo pipefail
 umask 077
 sha="${1:?missing release SHA}"
@@ -48,7 +48,16 @@ cleanup() {
 }
 trap cleanup EXIT
 php artisan migrate:status > "$work/migrations"
-if grep -qi Pending "$work/migrations"; then echo 'STOP: pending migrations require backup and explicit schema approval; current preview unchanged'; exit 3; fi
+schema_changed=no
+if grep -qi Pending "$work/migrations"; then
+  # Explicit approval limited to the single Duta claims migration. PHP verifies exact DB, pending set and backup.
+  dump_bin="$(command -v mysqldump || command -v mariadb-dump || true)"
+  [[ -n "$dump_bin" ]] || { echo 'STOP: database backup binary unavailable'; exit 3; }
+  php deploy/approved-duta-schema.php "$dump_bin"
+  php artisan migrate:status > "$work/migrations"
+  if grep -qi Pending "$work/migrations"; then echo 'STOP: unapproved pending migrations remain'; exit 3; fi
+  schema_changed=yes
+fi
 php artisan view:cache
 test -s public/assets/article-editor.js && test -f public/.htaccess
 if find public -type l -print -quit | grep -q .; then echo 'STOP: symlink in public release'; exit 4; fi
@@ -91,4 +100,4 @@ if [[ "$mode" == preview ]]; then
   [[ "$code" == 403 ]]
 fi
 rollback=0
-echo "PASS: official domain updated to $sha ($mode); previous private release retained; database migration not run"
+echo "PASS: official domain updated to $sha ($mode); previous private release retained; approved schema migration: $schema_changed"
