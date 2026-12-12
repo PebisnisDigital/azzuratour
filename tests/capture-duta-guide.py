@@ -61,6 +61,13 @@ with sync_playwright() as p:
         if width==390:
             go("/duta")
             shot("promosi",".quick-menu","Tampilan HP: menu utama dan navigasi bawah.")
+            go("/duta/crm")
+            expect(page.locator(".crm-mobile")).to_be_visible()
+            expect(page.locator(".crm-desktop")).to_be_hidden()
+            shot("crm",".crm-mobile","Tampilan HP: kartu jamaah dan tombol follow-up.")
+            page.locator("#crm-search").fill("TidakAdaNamaXYZ")
+            page.get_by_role("button",name="Cari Jamaah").click()
+            expect(page.locator(".crm-mobile")).to_contain_text("Tidak ada calon jamaah")
     page.set_viewport_size({"width":1440,"height":1000})
     print("PASS: Duta navigation and viewport checks at 320, 390, 768 and 1440 pixels",flush=True)
     go("/duta/crm")
