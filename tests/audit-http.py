@@ -176,6 +176,19 @@ def crm_http():
     assert status==302
     return 'CRM HTTP sentinel' in call(duta,'/duta/crm/'+lead)[2]
 check('CRM authenticated list, detail and follow-up form',crm_http)
+def crm_search_http():
+    status,_,body=call(duta,'/duta/crm?q=Audit+New+Lead')
+    assert status==200 and 'Audit New Lead' in body and 'Audit Rejected Lead' not in body
+    status,_,body=call(duta,'/duta/crm?q=081234567895')
+    assert status==200 and 'Audit New Lead' in body and 'Audit Rejected Lead' not in body
+    status,_,body=call(duta,'/duta/crm?q=Audit+Agenda+New')
+    assert status==200 and 'Audit Agenda New' not in body and '0 hasil' in body
+    status,_,body=call(duta,'/duta/crm?q=Audit+New+Lead&filter=rejected')
+    assert status==200 and '0 hasil' in body
+    assert call(client(),'/duta/crm?q=Audit+New+Lead')[0]==302
+    return call(duta,'/duta/crm?q=%25')[0]==200
+check('CRM search by name and normalized phone stays scoped to affiliate and filter',crm_search_http)
+
 def notification_http():
     import re
     status,_,body=call(duta,'/duta/notifikasi?filter=unread')
