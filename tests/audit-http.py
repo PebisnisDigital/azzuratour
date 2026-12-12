@@ -185,6 +185,16 @@ def agenda_http():
     status,_,body=call(duta,'/duta')
     return status==200 and 'Agenda Duta Hari Ini' in body
 check('daily agenda and dashboard respect authenticated affiliate',agenda_http)
+def bank_http():
+    status,_,body=call(admin,'/admin/affiliate/bank-konten')
+    assert status==200 and 'Bank Konten Promosi' in body
+    data={'_token':csrf(body),'title':'HTTP Bank Sentinel','channel':'wa_status','body':'Info [LINK]','published':1}
+    assert call(admin,'/admin/affiliate/bank-konten',data)[0]==302
+    status,_,body=call(duta,'/duta/bank-konten?channel=wa_status')
+    assert status==200 and 'HTTP Bank Sentinel' in body and 'Salin Konten' in body and '/audit-a' in body and 'Audit Content Draft' not in body
+    return call(client(),'/duta/bank-konten')[0]==302 and call(duta,'/admin/affiliate/bank-konten')[0]==302
+check('admin publishes content and affiliate sees personalized material',bank_http)
+
 
 
 
