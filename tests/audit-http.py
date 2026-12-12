@@ -152,6 +152,22 @@ def performance_http():
     status,_,body=call(duta,'/duta')
     return status==200 and 'Performa Saya' in body and 'Audit B' not in body
 check('affiliate performance and source filters use authorized account data',performance_http)
+def crm_http():
+    import re
+    status,_,body=call(duta,'/duta/crm')
+    assert status==200 and 'CRM Calon Jamaah' in body and 'Audit New Lead' in body
+    assert 'Audit Rejected Lead' in body
+    status,_,body=call(client(),'/duta/crm')
+    assert status==302
+    row=next(x for x in call(duta,'/duta/crm')[2].split('<tr>') if 'Audit New Lead' in x)
+    lead=re.search(r'/duta/crm/([0-9]+)',row).group(1)
+    status,_,body=call(duta,'/duta/crm/'+lead)
+    assert status==200 and 'Riwayat Follow-up' in body
+    status,_,_=call(duta,'/duta/crm/'+lead,{'_token':csrf(body),'note':'CRM HTTP sentinel'})
+    assert status==302
+    return 'CRM HTTP sentinel' in call(duta,'/duta/crm/'+lead)[2]
+check('CRM authenticated list, detail and follow-up form',crm_http)
+
 
 
 check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
