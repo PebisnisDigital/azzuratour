@@ -118,6 +118,31 @@ def magic():
     duta_csrf=csrf(body)
     return True
 check('magic link via HTTP and dashboard isolation',magic)
+def duta_lead_http():
+    import re
+    status,_,body=call(duta,'/duta')
+    assert status==200
+    select=re.search(r'<select id="lead-program".*?</select>',body,re.S)
+    assert select
+    program=re.search(r'<option value="([0-9]+)"',select.group(0)).group(1)
+    data={'_token':csrf(body),'name':'HTTP Lead Sentinel','whatsapp':'081234567897','program_id':program,'consent':1,'affiliate_id':2}
+    assert call(client(),'/duta/calon-jamaah',data)[0] in (302,419)
+    status,_,_=call(duta,'/duta/calon-jamaah',data)
+    assert status==302
+    status,_,body=call(duta,'/duta')
+    assert status==200 and 'HTTP Lead Sentinel' in body
+    status,_,body=call(admin,'/admin/jamaah')
+    assert status==200 and 'HTTP Lead Sentinel' in body and 'Audit A' in body
+    claim=re.search(r'/admin/checkout\?calon=([0-9]+)',body)
+    assert claim
+    # Find this claim's row rather than assuming the first pending claim.
+    row=next(x for x in body.split('<tr>') if 'HTTP Lead Sentinel' in x)
+    claim=re.search(r'/admin/checkout\?calon=([0-9]+)',row).group(1)
+    status,_,body=call(admin,'/admin/checkout?calon='+claim)
+    assert status==200 and Inputs(body).fields['name']=='HTTP Lead Sentinel' and Inputs(body).fields['whatsapp']=='6281234567897'
+    return call(admin,'/admin/jamaah/calon/'+claim+'/reject',{'_token':csrf(body),'reason':'Verified HTTP test rejection'})[0]==302
+check('Duta lead form, server-side ownership, admin checkout prefill and rejection',duta_lead_http)
+
 check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
 check('Duta session cannot read internal admin guide',lambda:call(duta,'/panduan-admin')[0]==302)
 def short_referral():
