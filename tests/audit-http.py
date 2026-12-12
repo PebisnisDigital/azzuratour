@@ -216,6 +216,14 @@ def bank_http():
     assert status==200 and 'HTTP Bank Sentinel' in body and 'Salin Konten' in body and '/audit-a' in body and 'Audit Content Draft' not in body
     return call(client(),'/duta/bank-konten')[0]==302 and call(duta,'/admin/affiliate/bank-konten')[0]==302
 check('admin publishes content and affiliate sees personalized material',bank_http)
+def content_catalog_http():
+    status,_,body=call(duta,'/duta/bank-konten?channel=threads')
+    assert status==200 and 'Poster Paket Aktif' in body and 'Pertanyaan sebelum memilih paket' in body
+    assert 'HTTP Bank Sentinel' not in body and 'Lihat teks lengkap' in body and '/audit-a' in body
+    assert 'data-copy="personal-link"' in body and 'data-copy="copy-starter-0"' in body
+    return call(client(),'/duta/bank-konten?channel=threads')[0]==302
+check('content catalog keeps channel filtering, personalized link and private access',content_catalog_http)
+
 def duta_guide():
     status,headers,body=call(duta,'/duta/panduan')
     assert status==200 and 'Akademi Duta Baitullah' in body and 'no-store' in headers.get('Cache-Control','')
