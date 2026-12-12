@@ -70,6 +70,7 @@ return [['id'=>'mulai','group'=>'Mulai','title'=>'Masuk & mulai bekerja','desc'=
 'Tekan Simpan Pengaturan setelah kebijakan disetujui.',
 'Untuk koreksi lock, masukkan nomor WhatsApp jamaah, pilih tindakan dan affiliate yang sesuai, tulis alasan serta konfirmasi verifikasi.',
 'Tekan Simpan Perubahan Lock dan tinjau riwayat audit.'],'note'=>'Cookie dan lock adalah mekanisme berbeda. Mengubah status, durasi atau metode cookie membatalkan cookie lama. Jangan mengubah atribusi tanpa bukti dan persetujuan yang sesuai.'],
+['id'=>'bank-konten','group'=>'Affiliate','title'=>'Bank Konten Promosi','desc'=>'Kelola materi untuk Duta Baitullah.','url'=>'/admin/affiliate/bank-konten','steps'=>['Buka Bank Konten Promosi pada sidebar.','Isi judul, kanal, program dan teks. Gunakan [LINK] dan [PROGRAM] untuk personalisasi.','Pilih Publikasikan dan Simpan Materi agar tersedia di dashboard Duta.','Edit materi atau pilih Draft / Arsip untuk menariknya dari daftar.'],'note'=>'Poster paket mengikuti aset program aktif. Pastikan informasi harga dan jadwal benar.'],
 ['id'=>'checkout','group'=>'Jamaah & Keuangan','title'=>'Checkout Manual','desc'=>'Catat pemesanan jamaah dan pembayaran yang telah diverifikasi.','url'=>'/admin/checkout','steps'=>['Pastikan pemesan menyetujui pemesanan, paket dan harga. Buka Checkout Manual.',
 'Isi nama, WhatsApp, email bila ada, paket perjalanan, tipe kamar, dan jumlah jamaah.',
 'Tekan Cek Lock Affiliate, periksa atribusi dan pilih affiliate sesuai kode dari chat WhatsApp atau pemesanan langsung.',
