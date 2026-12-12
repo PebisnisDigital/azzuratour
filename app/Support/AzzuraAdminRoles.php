@@ -21,7 +21,7 @@ class AzzuraAdminRoles {
    'editor'=>$path==='admin/content/article'||str_starts_with($path,'admin/content/article/'),
    'marketing'=>$read&&in_array($path,['admin/analytics','admin/analytics/live'],true),
    'finance'=>$path==='admin/jamaah'||str_starts_with($path,'admin/jamaah/')||$path==='admin/checkout'||str_starts_with($path,'admin/checkout/')||$path==='admin/affiliate/withdrawals'||str_starts_with($path,'admin/affiliate/withdrawals/'),
-   'affiliate'=>$path==='admin/affiliate'||$path==='admin/affiliate/new'||$path==='admin/affiliate/programs'||preg_match('~^admin/affiliate/(?:[0-9]+(?:/magic)?|programs/[0-9]+)$~D',$path),
+   'affiliate'=>$path==='admin/affiliate'||$path==='admin/affiliate/new'||$path==='admin/affiliate/programs'||preg_match('~^admin/affiliate/bank-konten(?:/[0-9]+)?$~D',$path)||preg_match('~^admin/affiliate/(?:[0-9]+(?:/magic)?|programs/[0-9]+)$~D',$path),
    default=>false
   };
  }
