@@ -48,6 +48,21 @@ with sync_playwright() as p:
     shot("jamaah","#lead-name","Isi data calon jamaah yang sudah memberi izin.")
     shot("order","#order-referral","Periksa transaksi referral dan status komisi.")
     shot("cair","#pencairan","Periksa saldo dan persyaratan pencairan.")
+    # Check responsive layout on real authenticated pages without touching production.
+    for width in (320,390,768,1440):
+        page.set_viewport_size({"width":width,"height":900})
+        for path in ("/duta","/duta/crm","/duta/agenda","/duta/notifikasi","/duta/bank-konten","/duta/panduan"):
+            go(path)
+            expect(page.locator(".duta-navigation")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,path,"horizontal overflow")
+            assert page.locator(".duta-navigation a").count()==5
+            if width<=760:
+                assert page.locator(".duta-navigation").evaluate("(e)=>getComputedStyle(e).position")=="fixed"
+        if width==390:
+            go("/duta")
+            shot("promosi",".quick-menu","Tampilan HP: menu utama dan navigasi bawah.")
+    page.set_viewport_size({"width":1440,"height":1000})
+    print("PASS: Duta navigation and viewport checks at 320, 390, 768 and 1440 pixels",flush=True)
     go("/duta/crm")
     shot("crm","h1","Pilih tahap calon jamaah pada CRM.")
     go("/duta/crm/"+str(fixture["crm_lead"]))
