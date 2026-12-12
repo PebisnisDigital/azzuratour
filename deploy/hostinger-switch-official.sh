@@ -50,7 +50,7 @@ trap cleanup EXIT
 php artisan migrate:status > "$work/migrations"
 schema_changed=no
 if grep -qi Pending "$work/migrations"; then
-  # Explicit approval limited to the single Duta CRM events migration. PHP verifies exact DB, pending set and backup.
+  # Explicit approval limited to the single Duta notification reads migration. PHP verifies exact DB, pending set and backup.
   dump_bin="$(command -v mysqldump || command -v mariadb-dump || true)"
   [[ -n "$dump_bin" ]] || { echo 'STOP: database backup binary unavailable'; exit 3; }
   php deploy/approved-duta-schema.php prepare "$work"
@@ -99,7 +99,7 @@ for path in /.env /composer.json /vendor/autoload.php /azzura-private/preview-pa
   code="$(curl -sS "${curl_args[@]}" --max-time 20 -o /dev/null -w '%{http_code}' "$url$path")"
   [[ "$code" == 403 || "$code" == 404 ]] || { echo 'STOP: unexpected sensitive path response'; exit 6; }
 done
-for path in /admin /duta /duta/crm; do
+for path in /admin /duta /duta/crm /duta/notifikasi; do
   code="$(curl -sS "${curl_args[@]}" --max-time 20 -D "$work/headers" -o /dev/null -w '%{http_code}' "$url$path")"
   [[ "$code" == 302 ]]
   if [[ "$path" == /admin ]]; then grep -Eqi '^Location:.*\/admin/login' "$work/headers"; else grep -Eqi '^Location:.*\/duta/masuk' "$work/headers"; fi
