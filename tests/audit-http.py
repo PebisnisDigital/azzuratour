@@ -79,6 +79,29 @@ def referral():
     code,_,body=call(anon,'/program/nisfu-syaban',headers={'Cookie':cookie.split(';')[0]})
     return code==200 and 'audit-a' in body
 check('encrypted referral cookie reaches WhatsApp link',referral)
+class WhatsAppTargets(html.parser.HTMLParser):
+    def __init__(self,body):
+        super().__init__();self.targets=[];self.feed(body)
+    def handle_starttag(self,tag,attrs):
+        a=dict(attrs);url=p.urlparse(a.get('href','') if tag=='a' else a.get('action','') if tag=='form' else '')
+        if url.hostname=='wa.me': self.targets.append(url.path.strip('/'))
+def dynamic_whatsapp():
+    pages_to_check=['/','/program','/program/nisfu-syaban','/tentang-kami','/kontak','/artikel']
+    anonymous=WhatsAppTargets(call(client(),'/')[2]).targets
+    assert anonymous and '6281234567891' not in anonymous and '6281234567892' not in anonymous
+    for code,phone in [('audit-a','6281234567891'),('audit-b','6281234567892')]:
+        status,h,_=call(client(),'/'+code)
+        assert status==302
+        cookie=next(x for x in h.get_all('Set-Cookie',[]) if x.startswith('azzura_ref_v2=')).split(';')[0]
+        for path in pages_to_check:
+            status,h,body=call(client(),path,headers={'Cookie':cookie})
+            assert status==200 and 'no-store' in h.get('Cache-Control','')
+            targets=WhatsAppTargets(body).targets
+            assert targets and set(targets)=={phone},(path,targets)
+        status,h,_=call(client(),'/konsultasi',headers={'Cookie':cookie})
+        assert status==302 and p.urlparse(h['Location']).path=='/'+phone
+    return set(WhatsAppTargets(call(client(),'/')[2]).targets)==set(anonymous)
+check('personalized WhatsApp targets across public pages and anonymous isolation',dynamic_whatsapp)
 def magic():
     global magic_token,duta_csrf
     _,_,body=call(admin,'/admin/affiliate/1')
