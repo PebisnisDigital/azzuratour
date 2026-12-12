@@ -61,6 +61,30 @@ with sync_playwright() as p:
     expect(page.locator(".side-nav")).to_be_visible()
     capture("mulai",2,"Setelah login, menu admin muncul di sidebar.",".side-nav")
     capture("mulai",4,"Klik Keluar jika sudah selesai.","form[action='/admin/logout'] button")
+    # Responsive and keyboard checks in the isolated application.
+    for width in (320,390,768,1440):
+        page.set_viewport_size({"width":width,"height":900})
+        for path in ("/admin/content/article","/admin/affiliate","/admin/jamaah","/admin/checkout","/admin/affiliate/bank-konten","/admin/affiliate/withdrawals"):
+            go(path)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,path,"horizontal overflow")
+            assert page.locator("main h1").is_visible()
+            for region in page.locator("main .table-wrap[role=region]").all():
+                assert region.get_attribute("tabindex")=="0"
+        if width<=850:
+            go("/admin/content/article")
+            page.locator("#sidebar-toggle").click()
+            expect(page.locator("#sidebar-toggle")).to_have_attribute("aria-expanded","true")
+            expect(page.locator(".side-nav")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(page.locator("#sidebar-toggle")).to_have_attribute("aria-expanded","false")
+            expect(page.locator("#sidebar-toggle")).to_be_focused()
+            if width==390:
+                page.locator("#sidebar-toggle").click()
+                capture("mulai",2,"Tampilan HP: menu admin dapat dibuka dari tombol menu.",".side-nav")
+                page.keyboard.press("Escape")
+    page.set_viewport_size({"width":1440,"height":1000})
+    print("PASS: admin responsive viewport and keyboard navigation checks",flush=True)
+
 
     nav("artikel",1,"/admin/content/article","Klik Artikel & Blog pada sidebar.")
     capture("artikel",1,"Di daftar artikel, klik + Buat Artikel.","a.article-create")
