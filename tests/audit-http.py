@@ -167,6 +167,17 @@ def crm_http():
     assert status==302
     return 'CRM HTTP sentinel' in call(duta,'/duta/crm/'+lead)[2]
 check('CRM authenticated list, detail and follow-up form',crm_http)
+def notification_http():
+    import re
+    status,_,body=call(duta,'/duta/notifikasi?filter=unread')
+    assert status==200 and 'Pusat Notifikasi' in body
+    assert call(client(),'/duta/notifikasi')[0]==302
+    key=re.search(r'name="key" value="([^"]+)"',body).group(1)
+    assert call(duta,'/duta/notifikasi/baca',{'_token':csrf(body),'key':key})[0]==302
+    assert ('name="key" value="'+key+'"') not in call(duta,'/duta/notifikasi?filter=unread')[2]
+    return call(duta,'/duta/notifikasi/baca',{'_token':csrf(body),'key':'booking:999999999'})[0]==404
+check('notification list and read action require account ownership',notification_http)
+
 
 
 
