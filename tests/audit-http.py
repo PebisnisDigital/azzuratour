@@ -203,6 +203,15 @@ def bank_http():
     assert status==200 and 'HTTP Bank Sentinel' in body and 'Salin Konten' in body and '/audit-a' in body and 'Audit Content Draft' not in body
     return call(client(),'/duta/bank-konten')[0]==302 and call(duta,'/admin/affiliate/bank-konten')[0]==302
 check('admin publishes content and affiliate sees personalized material',bank_http)
+def duta_guide():
+    status,headers,body=call(duta,'/duta/panduan')
+    assert status==200 and 'Akademi Duta Baitullah' in body and 'no-store' in headers.get('Cache-Control','')
+    assert '/duta/bank-konten' in body and '/duta/crm' in body
+    assert call(client(),'/duta/panduan')[0]==302
+    assert call(client(),'/duta/panduan/gambar/duta-masuk-1.jpg')[0]==302
+    return call(duta,'/duta/panduan/gambar/not-listed.jpg')[0]==404
+check('Duta academy is private and guide image paths are restricted',duta_guide)
+
 
 
 
