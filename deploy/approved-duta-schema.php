@@ -22,6 +22,8 @@ try{
  $files=array_map(fn($f)=>basename($f,'.php'),glob(database_path('migrations/*.php')));
  $pending=array_values(array_diff($files,$ran));sort($pending);
  ensure($pending===[$migration],'Pending migration set is not exactly the approved migration');
+ $migrationFile=file_get_contents(database_path('migrations/'.$migration.'.php'));
+ ensure(is_string($migrationFile)&&sha1('blob '.strlen($migrationFile)."\0".$migrationFile)==='d2c7024510324113844f357ff5e421ffd07b9454','Approved migration content changed');
  ensure(!Schema::hasTable('duta_jamaah_claims'),'Target table unexpectedly already exists');
  $tables=array_map(fn($row)=>array_values((array)$row)[0],DB::select('SHOW FULL TABLES WHERE Table_type = \'BASE TABLE\''));
  ensure(in_array('jamaah_transactions',$tables,true)&&in_array('affiliate_accounts',$tables,true)&&in_array('migrations',$tables,true),'Expected existing tables missing');
