@@ -1,7 +1,7 @@
 name: Hostinger official-domain CI/CD
 on:
   push:
-    branches: [main, handover/official-domain-cicd, feat/admin-guide-visual, feat/duta-crm, feat/duta-notifications, feat/duta-agenda, feat/duta-content-bank, feat/duta-academy]
+    branches: , feat/duta-mobile-ux [main, handover/official-domain-cicd, feat/admin-guide-visual, feat/duta-crm, feat/duta-notifications, feat/duta-agenda, feat/duta-content-bank, feat/duta-academy]
 permissions:
   contents: read
 concurrency:
