@@ -84,4 +84,15 @@ check('CRM stages, follow-up history, ownership and payment status isolation',fu
  AzzuraDutaCrm::save(req(['stage'=>'interested','note'=>'Payment reminder','next_contact'=>$today]),$a,(int)$booked->id);
  return AzzuraDutaCrm::owned($a,(int)$booked->id)->crm_stage==='booking'&&DB::table('jamaah_transactions')->where('id',$booked->transaction_id)->value('paid_amount')==0;
 });
+check('notifications derive verified activity and due reminders, read state is isolated and idempotent',function()use(&$a,&$b){
+ $rows=AzzuraDutaNotifications::query($a)->get();$other=AzzuraDutaNotifications::query($b)->get();
+ foreach(['booking','payment','refund','withdrawal_approved','withdrawal_paid','due','rejected'] as $kind)if(!$rows->contains('kind',$kind))return false;
+ if(!$other->contains('kind','due'))return false;
+ $key=$rows->firstWhere('kind','booking')->event_key;$before=AzzuraDutaNotifications::unread($a);
+ AzzuraDutaNotifications::mark($a,$key);AzzuraDutaNotifications::mark($a,$key);
+ if(AzzuraDutaNotifications::unread($a)!==$before-1||AzzuraDutaNotifications::query($a)->where('n.event_key',$key)->first()->read_at===null)return false;
+ try{AzzuraDutaNotifications::mark($b,$key);return false;}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){if($e->getStatusCode()!==404)return false;}
+ $bCount=AzzuraDutaNotifications::unread($b);AzzuraDutaNotifications::markVisible($b,[$key,$other->first()->event_key]);
+ return AzzuraDutaNotifications::unread($b)===$bCount-1;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
