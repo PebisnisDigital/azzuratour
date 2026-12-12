@@ -184,6 +184,25 @@ with sync_playwright() as p:
     capture("website",1,"Klik Lihat Website untuk membuka halaman publik.",'.side-nav a[href="/"]')
     go("/")
     capture("website",2,"Tampilan homepage dari aplikasi yang sedang diuji.")
+    for width in (320,390,768,1440):
+        page.set_viewport_size({"width":width,"height":900})
+        for path in ("/","/program","/program/nisfu-syaban","/tentang-kami","/artikel","/kontak"):
+            go(path)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,path,"horizontal overflow")
+            if width<=1020:
+                expect(page.locator(".mobile-consult")).to_be_visible()
+                assert page.locator(".mobile-consult").get_attribute("href").startswith("https://wa.me/")
+        if width==390:
+            go("/")
+            expect(page.locator(".hero-intro .actions")).to_be_visible()
+            capture("website",2,"Tampilan HP: tombol konsultasi di header dan hero.",".hero-intro .actions")
+            page.locator("#menu").click()
+            expect(page.locator("#menu")).to_have_attribute("aria-expanded","true")
+            expect(page.locator("#navlinks")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(page.locator("#menu")).to_have_attribute("aria-expanded","false")
+    page.set_viewport_size({"width":1440,"height":1000})
+    print("PASS: public mobile CTA, menu and responsive viewport checks",flush=True)
     (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     go("/panduan-admin")
     page.locator("#mulai .tutorial-steps summary").click()
