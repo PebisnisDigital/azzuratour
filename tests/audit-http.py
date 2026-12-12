@@ -57,17 +57,26 @@ check('admin guide authenticated, noindex and linked from admin',guide_access)
 check('admin root redirects to Artikel & Blog',lambda: (lambda r:r[0]==302 and p.urlparse(r[1]['Location']).path=='/admin/content/article')(call(admin,'/admin')))
 check('admin screens render',lambda:pages(admin,['/admin/content/article/seo-dashboard','/admin/seo-integrations','/admin/analytics','/admin/content/article','/admin/content/article/new','/admin/affiliate','/admin/affiliate/new','/admin/affiliate/1','/admin/affiliate/commissions','/admin/affiliate/programs','/admin/affiliate/locks','/admin/jamaah','/admin/checkout','/admin/jamaah/1','/admin/affiliate/withdrawals','/admin/affiliate/withdrawals/1']))
 def draft():
-    _,_,body=call(admin,'/admin/content/article/new')
+    import re
+    global audit_article_id
+    code,_,body=call(admin,'/admin/content/article/new')
+    assert code==200,('new article',code)
     code,h,_=call(admin,'/admin/content/article',{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description'})
-    assert code==302
-    code,_,body=call(admin,'/admin/content/article/4/preview')
-    assert code==200 and 'Audit article private sentinel' in body
+    assert code==302,('save draft',code)
+    code,_,body=call(admin,'/admin/content/article')
+    assert code==200,('article list',code)
+    row=next(x for x in body.split('<tr>') if 'Audit article private sentinel' in x)
+    audit_article_id=re.search(r'/admin/content/article/([0-9]+)/preview',row).group(1)
+    code,_,body=call(admin,'/admin/content/article/'+audit_article_id+'/preview')
+    assert code==200 and 'Audit article private sentinel' in body,('preview',code)
     return 'Audit article private sentinel' not in call(anon,'/artikel')[2]
 check('draft article preview and public isolation',draft)
 def publish():
-    _,_,body=call(admin,'/admin/content/article/4')
-    code,_,_=call(admin,'/admin/content/article/4',{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description','published':1})
-    assert code==302
+    path='/admin/content/article/'+audit_article_id
+    code,_,body=call(admin,path)
+    assert code==200,('edit article',code)
+    code,_,_=call(admin,path,{'_token':csrf(body),'title':'Audit article private sentinel','body':'Isolated test body','category':'Audit','description':'Audit description','published':1})
+    assert code==302,('publish',code)
     code,_,body=call(anon,'/artikel?q=Audit&kategori=Audit')
     return code==200 and 'Audit article private sentinel' in body
 check('publish and category search',publish)
