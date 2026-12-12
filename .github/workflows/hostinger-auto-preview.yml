@@ -152,6 +152,7 @@ jobs:
           test ! -e .git
           test -f composer.lock
           bash -n deploy/hostinger-switch-official.sh
+          php -l deploy/approved-duta-schema.php
           mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           python3 - <<'PY'
