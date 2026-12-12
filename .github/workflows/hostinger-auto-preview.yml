@@ -1,7 +1,7 @@
 name: Hostinger official-domain CI/CD
 on:
   push:
-    branches: [main, handover/official-domain-cicd, feat/admin-guide-visual]
+    branches: [main, handover/official-domain-cicd, feat/admin-guide-visual, feat/duta-crm]
 permissions:
   contents: read
 concurrency:
