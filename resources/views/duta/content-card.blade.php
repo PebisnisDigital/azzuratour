@@ -1,2 +1,5 @@
-@php $copy=AzzuraDutaContent::render($material['body'],$link,$programName); @endphp
-<article class="card"><small>{{ AzzuraDutaContent::CHANNELS[$material['channel']]??'Promosi' }}</small><h2>{{ $material['title'] }}</h2><textarea id="copy-{{ $cardId }}" readonly aria-label="Teks {{ $material['title'] }}">{{ $copy }}</textarea><div class="row"><button type="button" onclick="copyContent('copy-{{ $cardId }}',this)">Salin Konten</button><a class="btn" href="https://wa.me/?text={{ rawurlencode($copy) }}" target="_blank" rel="noopener noreferrer">Bagikan WA</a></div></article>
+@php
+ $copy=AzzuraDutaContent::render($material['body'],$link,$programName);
+ $preview=\Illuminate\Support\Str::limit($copy,180);
+@endphp
+<article class="card material-card"><span class="material-label">{{ AzzuraDutaContent::CHANNELS[$material['channel']]??'Promosi' }}</span><h3>{{ $material['title'] }}</h3><p class="material-preview">{{ $preview }}</p><details><summary>Lihat teks lengkap</summary><textarea id="copy-{{ $cardId }}" readonly aria-label="Teks {{ $material['title'] }}">{{ $copy }}</textarea></details><div class="row"><button type="button" data-copy="copy-{{ $cardId }}">Salin Konten</button><a class="btn wa" href="https://wa.me/?text={{ rawurlencode($copy) }}" target="_blank" rel="noopener noreferrer">Bagikan WA</a></div><p class="copy-feedback" role="status" aria-live="polite"></p></article>
