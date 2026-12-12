@@ -123,4 +123,10 @@ html.azzura-logo-motion-off .header .logo{-webkit-animation:none!important;anima
 @media(prefers-reduced-motion:reduce){html:not(.azzura-logo-motion-on) .header .logo{-webkit-animation:none!important;animation:none!important;-webkit-transition:none!important;transition:none!important;-webkit-transform:none!important;transform:none!important}}
 .logo-motion-preference{display:inline-block;background:none;border:0;padding:6px 0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .logo-motion-preference[hidden]{display:none!important}
+
+.header .mobile-consult{display:none}
+@media(max-width:1020px){.header .wrap.nav{gap:8px}.header .mobile-consult{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;margin-left:auto;background:#D4AF37;color:#2E2A24;font-size:14px;font-weight:700;text-decoration:none;border-radius:7px;flex:none}.header .menu{flex:none;font-size:14px;padding:8px 10px}.header .wrap.nav>a:first-child{min-width:0}.header .navlinks{overscroll-behavior:contain}}
+@media(max-width:360px){.header .wrap.nav{width:calc(100% - 20px);gap:5px}.header .logo,.header.header-over-hero .logo{width:88px;height:50px}.header .mobile-consult,.header .menu{padding:8px;font-size:13px}}
+@media(min-width:1021px) and (max-width:1350px){.header .navlinks{gap:8px}.header .navlinks a{font-size:.76rem}}
+.header.header-over-hero.is-scrolled{background:rgba(46,36,28,.86)}
 </style>
