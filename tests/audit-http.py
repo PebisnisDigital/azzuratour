@@ -111,6 +111,14 @@ def dynamic_whatsapp():
         assert status==302 and p.urlparse(h['Location']).path=='/'+phone
     return set(WhatsAppTargets(call(client(),'/')[2]).targets)==set(anonymous)
 check('personalized WhatsApp targets across public pages and anonymous isolation',dynamic_whatsapp)
+def public_mobile_cta():
+    status,_,body=call(client(),'/')
+    assert status==200 and 'class="mobile-consult"' in body
+    assert 'Video akan segera hadir' not in body and 'Galeri foto sedang disiapkan' not in body
+    status,_,body=call(client(),'/program/nisfu-syaban')
+    return status==200 and 'class="program-quick-consult"' in body
+check('public mobile consultation CTA and gallery fallback',public_mobile_cta)
+
 def magic():
     global magic_token,duta_csrf
     _,_,body=call(admin,'/admin/affiliate/1')
