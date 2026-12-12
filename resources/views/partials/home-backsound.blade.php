@@ -20,7 +20,10 @@
  window.addEventListener('pagehide',pause);
  document.addEventListener('visibilitychange',function(){if(document.hidden)pause();});
  document.addEventListener('play',function(e){if(e.target!==audio&&e.target.tagName==='VIDEO')pause();},true);
- if(!stopped)timer=setTimeout(play,4000);
+ // Respect reduced-data mode; manual play remains available.
+ var connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ var conserveData=(connection&&connection.saveData)|| (window.matchMedia&&window.matchMedia('(prefers-reduced-data: reduce)').matches);
+ if(!stopped&&!conserveData)timer=setTimeout(play,4000);
  render();
 })();
 </script>
