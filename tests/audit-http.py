@@ -142,6 +142,17 @@ def duta_lead_http():
     assert status==200 and Inputs(body).fields['name']=='HTTP Lead Sentinel' and Inputs(body).fields['whatsapp']=='6281234567897'
     return call(admin,'/admin/jamaah/calon/'+claim+'/reject',{'_token':csrf(body),'reason':'Verified HTTP test rejection'})[0]==302
 check('Duta lead form, server-side ownership, admin checkout prefill and rejection',duta_lead_http)
+def performance_http():
+    status,_,body=call(admin,'/admin/affiliate?sort=revenue')
+    assert status==200 and 'Performa Affiliate' in body and 'Pembayaran Bersih' in body
+    status,_,body=call(admin,'/admin/jamaah?affiliate=1')
+    assert status==200 and 'Sumber order' in body and 'Audit Jamaah' in body and 'Audit Lock' not in body
+    status,_,body=call(admin,'/admin/jamaah?affiliate=direct')
+    assert status==200 and 'Audit Jamaah' not in body
+    status,_,body=call(duta,'/duta')
+    return status==200 and 'Performa Saya' in body and 'Audit B' not in body
+check('affiliate performance and source filters use authorized account data',performance_http)
+
 
 check('affiliate blocked from admin routes',lambda:call(duta,'/admin/affiliate')[0]==302)
 check('Duta session cannot read internal admin guide',lambda:call(duta,'/panduan-admin')[0]==302)
