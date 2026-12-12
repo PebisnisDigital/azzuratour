@@ -61,4 +61,13 @@ check('admin can reject and release unverified claim',function()use(&$a,&$b,&$pr
  AzzuraDutaLeads::reject(req(['reason'=>'Audit verification']),$id);
  return DB::table('duta_jamaah_claims')->where('id',$id)->value('status')==='rejected'&&AzzuraDutaLeads::create(req($v),$b)!==$id;
 });
+check('affiliate performance aggregates without double counting and isolates accounts',function()use(&$a,&$b){
+ $aa=AzzuraAffiliatePerformance::query()->where('a.id',$a)->first();$bb=AzzuraAffiliatePerformance::query()->where('a.id',$b)->first();$tot=AzzuraAffiliatePerformance::totals();
+ if(!$aa||!$bb||$aa->leads!=2||$aa->lead_converted!=1||$aa->lead_rejected!=1||$bb->leads!=1||$bb->lead_pending!=1||AzzuraAffiliatePerformance::rate($aa)!=='50,0%')return false;
+ foreach([$aa,$bb] as $x){
+  $tx=DB::table('jamaah_transactions')->where('affiliate_id',$x->id)->whereIn('status',['pending','paid'])->get();
+  if($x->orders!=$tx->count()||$x->booked_value!=$tx->sum('total')||$x->received!=$tx->sum(fn($t)=>AzzuraCheckout::amount($t))||$x->commission_earned!=AzzuraFinance::balance((int)$x->id)['earned'])return false;
+ }
+ return $tot->leads==$aa->leads+$bb->leads&&$tot->orders==$aa->orders+$bb->orders&&$tot->received==$aa->received+$bb->received;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
