@@ -45,4 +45,20 @@ check('self-service code aliases preserve accounts, transactions and locks',func
  AzzuraAffiliateCodes::change(req(['code'=>'audit-a']),$a);
  return AzzuraAffiliateCodes::account('audit-new')->id==$a&&DB::table('affiliate_code_aliases')->where('affiliate_id',$a)->count()===2;
 });
+check('Duta lead registration, duplicate protection and automatic checkout attribution',function()use(&$a,&$b,&$program){
+ $v=['name'=>'Audit New Lead','whatsapp'=>'081234567895','program_id'=>$program,'consent'=>1];
+ $lead=AzzuraDutaLeads::create(req($v),$a);
+ if($lead!==AzzuraDutaLeads::create(req($v),$a)||!rejects(fn()=>AzzuraDutaLeads::create(req($v),$b)))return false;
+ $lookup=AzzuraCheckout::lookup(req(['whatsapp'=>$v['whatsapp']]));
+ if($lookup['affiliate_id']!=$a||$lookup['source']!=='claim')return false;
+ $data=['checkout_key'=>(string)Str::uuid(),'name'=>$v['name'],'whatsapp'=>$v['whatsapp'],'program_id'=>$program,'room'=>'Quad','quantity'=>1,'initial_payment'=>0,'confirmed'=>1];
+ if(!rejects(fn()=>AzzuraCheckout::create(req($data+['affiliate_id'=>$b]))))return false;
+ $tx=AzzuraCheckout::create(req($data));$claim=DB::table('duta_jamaah_claims')->where('id',$lead)->first();
+ return $claim->status==='converted'&&$claim->active_phone===null&&$claim->transaction_id==$tx&&DB::table('jamaah_transactions')->where('id',$tx)->value('affiliate_id')==$a;
+});
+check('admin can reject and release unverified claim',function()use(&$a,&$b,&$program){
+ $v=['name'=>'Audit Rejected Lead','whatsapp'=>'081234567896','program_id'=>$program,'consent'=>1];$id=AzzuraDutaLeads::create(req($v),$a);
+ AzzuraDutaLeads::reject(req(['reason'=>'Audit verification']),$id);
+ return DB::table('duta_jamaah_claims')->where('id',$id)->value('status')==='rejected'&&AzzuraDutaLeads::create(req($v),$b)!==$id;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
