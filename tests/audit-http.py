@@ -177,6 +177,15 @@ def notification_http():
     assert ('name="key" value="'+key+'"') not in call(duta,'/duta/notifikasi?filter=unread')[2]
     return call(duta,'/duta/notifikasi/baca',{'_token':csrf(body),'key':'booking:999999999'})[0]==404
 check('notification list and read action require account ownership',notification_http)
+def agenda_http():
+    status,_,body=call(duta,'/duta/agenda')
+    assert status==200 and 'Agenda Duta Hari Ini' in body and 'Audit Agenda New' not in body
+    assert call(client(),'/duta/agenda')[0]==302
+    assert call(duta,'/duta/agenda?filter=overdue')[0]==200
+    status,_,body=call(duta,'/duta')
+    return status==200 and 'Agenda Duta Hari Ini' in body
+check('daily agenda and dashboard respect authenticated affiliate',agenda_http)
+
 
 
 
