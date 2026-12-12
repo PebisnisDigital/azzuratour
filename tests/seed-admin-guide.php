@@ -24,7 +24,9 @@ $tx=AzzuraCheckout::create(guideRequest(['checkout_key'=>(string)Str::uuid(),'na
 AzzuraFinance::requestWithdrawal(guideRequest(['amount'=>100000,'request_key'=>(string)Str::uuid(),'confirmed'=>1]),$b);
 $w=DB::table('commission_withdrawals')->where('affiliate_id',$b)->where('status','pending')->latest('id')->value('id');
 if(!$tx||!$w)throw new RuntimeException('Missing screenshot transaction');
-$manifest=json_encode(['withdrawal'=>(int)$w,'transaction'=>(int)$guideTx,'paid_transaction'=>(int)$tx,'article'=>(int)$article,'affiliate'=>(int)$a],JSON_THROW_ON_ERROR);
+$crmLead=DB::table('duta_jamaah_claims')->where('affiliate_id',$b)->where('status','pending')->orderBy('id')->value('id');
+if(!$crmLead)throw new RuntimeException('Missing guide CRM lead');
+$manifest=json_encode(['affiliate_b'=>(int)$b,'program'=>(int)$program,'crm_lead'=>(int)$crmLead,'withdrawal'=>(int)$w,'transaction'=>(int)$guideTx,'paid_transaction'=>(int)$tx,'article'=>(int)$article,'affiliate'=>(int)$a],JSON_THROW_ON_ERROR);
 if(file_put_contents('/tmp/azzura-guide-fixtures.json',$manifest,LOCK_EX)!==strlen($manifest))throw new RuntimeException('Could not write guide fixture manifest');
 echo "PASS: synthetic paid transaction and pending withdrawal prepared for guide\n";
 } catch (Throwable $e) {
