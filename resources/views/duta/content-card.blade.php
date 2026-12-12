@@ -1,0 +1,2 @@
+@php $copy=AzzuraDutaContent::render($material['body'],$link,$programName); @endphp
+<article class="card"><small>{{ AzzuraDutaContent::CHANNELS[$material['channel']]??'Promosi' }}</small><h2>{{ $material['title'] }}</h2><textarea id="copy-{{ $cardId }}" readonly aria-label="Teks {{ $material['title'] }}">{{ $copy }}</textarea><div class="row"><button type="button" onclick="copyContent('copy-{{ $cardId }}',this)">Salin Konten</button><a class="btn" href="https://wa.me/?text={{ rawurlencode($copy) }}" target="_blank" rel="noopener noreferrer">Bagikan WA</a></div></article>
