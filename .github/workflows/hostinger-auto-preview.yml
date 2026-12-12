@@ -83,7 +83,7 @@ jobs:
           print('PASS: independent unfiltered audit; no unreviewed advisory')
           PY
           echo "APP_KEY=base64:$(php -r 'echo base64_encode(random_bytes(32));')" >> "$GITHUB_ENV"
-      - run: php artisan migrate --force && php artisan view:cache
+      - run: php artisan migrate --force && php artisan view:cache && find storage/framework/views -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - run: php tests/audit-isolated.php
       - name: HTTP regression
         run: |
@@ -91,7 +91,7 @@ jobs:
           pid=$!
           trap 'kill "$pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
-          python3 tests/audit-http.py || { tail -n 60 /tmp/short-referral.log; exit 1; }
+          python3 tests/audit-http.py || { grep -E 'testing.ERROR|ParseError|ViewException|syntax error|Undefined variable|SQLSTATE' /tmp/short-referral.log | cut -c1-1800 | sort -u | head -n 25 || true; tail -n 80 /tmp/short-referral.log; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
