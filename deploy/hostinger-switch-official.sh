@@ -53,7 +53,17 @@ if grep -qi Pending "$work/migrations"; then
   # Explicit approval limited to the single Duta claims migration. PHP verifies exact DB, pending set and backup.
   dump_bin="$(command -v mysqldump || command -v mariadb-dump || true)"
   [[ -n "$dump_bin" ]] || { echo 'STOP: database backup binary unavailable'; exit 3; }
-  php deploy/approved-duta-schema.php "$dump_bin"
+  php deploy/approved-duta-schema.php prepare "$work"
+  # Shared hosting may disable PHP proc_open; invoke dump directly via the existing SSH shell.
+  if ! "$dump_bin" --defaults-file="$work/db.cnf" --single-transaction --quick --skip-lock-tables --no-tablespaces --hex-blob u776350088_azzuratour > "$work/db.sql" 2> "$work/dump.stderr"; then
+    rm -f "$work/db.cnf"
+    echo 'STOP: database dump command failed; no schema migration executed'
+    exit 3
+  fi
+  rm -f "$work/db.cnf"
+  test -s "$work/db.sql"
+  echo 'PASS: shell database dump completed'
+  php deploy/approved-duta-schema.php apply "$work"
   php artisan migrate:status > "$work/migrations"
   if grep -qi Pending "$work/migrations"; then echo 'STOP: unapproved pending migrations remain'; exit 3; fi
   schema_changed=yes
