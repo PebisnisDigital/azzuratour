@@ -247,8 +247,8 @@ def switch_account():
         assert code==200
         call(c,'/duta/masuk',{'_token':csrf(body),'token':token})
         code,_,body=call(c,'/duta')
-        assert code==200 and name in body
-    return 'Audit A' not in body
+        assert code==200 and ('Assalamu’alaikum, '+name+'</h1>') in body
+    return 'Assalamu’alaikum, Audit A</h1>' not in body and 'Assalamu’alaikum, Audit B</h1>' in body
 check('magic link switches account with explicit confirmation',switch_account)
 def preference():
     c=client()
