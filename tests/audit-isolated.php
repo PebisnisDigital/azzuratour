@@ -110,4 +110,15 @@ check('daily agenda is exclusive, scoped and respects future schedules and closu
  DB::table('duta_crm_events')->where('claim_id',$lead->id)->where('affiliate_id',$b)->update(['next_contact'=>now('Asia/Jakarta')->subDay()->toDateString()]);
  $bc=AzzuraDutaAgenda::counts($b);return $bc['overdue']===1&&$bc['today']===0&&array_sum($bc)===1;
 });
+check('content bank publishes only approved materials and renders per-affiliate link',function()use(&$a,&$b,&$program){
+ $v=['title'=>'Audit Content Published','channel'=>'wa_status','body'=>'Info [PROGRAM] [LINK]','program_id'=>$program,'published'=>1];
+ $id=AzzuraDutaContent::save(req($v));$draft=AzzuraDutaContent::save(req(array_merge($v,['title'=>'Audit Content Draft','published'=>0])));
+ $aa=AzzuraDutaManual::query()->where('a.id',$a)->first();$bb=AzzuraDutaManual::query()->where('a.id',$b)->first();
+ $data=AzzuraDutaContent::available($aa,$program,'wa_status');$other=AzzuraDutaContent::available($bb,$program,'wa_status');
+ if(!$data['rows']->contains('id',$id)||$data['rows']->contains('id',$draft)||$data['link']===$other['link'])return false;
+ if(AzzuraDutaContent::available($aa,null,'wa_status')['rows']->contains('id',$id))return false;
+ if(!str_contains(AzzuraDutaContent::render('Info [PROGRAM] [LINK]',$data['link'],$data['programName']),$data['link']))return false;
+ AzzuraDutaContent::save(req(array_merge($v,['published'=>0])),$id);
+ return !AzzuraDutaContent::available($aa,$program,'wa_status')['rows']->contains('id',$id)&&AzzuraAdminRoles::allows('affiliate','admin/affiliate/bank-konten','POST')&&!AzzuraAdminRoles::allows('editor','admin/affiliate/bank-konten','POST');
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
