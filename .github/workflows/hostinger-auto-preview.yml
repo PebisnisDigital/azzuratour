@@ -1,7 +1,7 @@
 name: Hostinger official-domain CI/CD
 on:
   push:
-    branches: [main, handover/official-domain-cicd, feat/admin-guide-visual, feat/duta-crm, feat/duta-notifications, feat/duta-agenda, feat/duta-content-bank]
+    branches: [main, handover/official-domain-cicd, feat/admin-guide-visual, feat/duta-crm, feat/duta-notifications, feat/duta-agenda, feat/duta-content-bank, feat/duta-academy]
 permissions:
   contents: read
 concurrency:
@@ -114,7 +114,9 @@ jobs:
           trap 'kill "$pid" || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/up >/dev/null && break; sleep 1; done
           "$RUNNER_TEMP/guide-browser/bin/python" tests/capture-admin-guide.py
+          "$RUNNER_TEMP/guide-browser/bin/python" tests/capture-duta-guide.py
           test -s resources/admin-guide-images/manifest.json
+          test -s resources/admin-guide-images/duta-manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: verified-admin-guide-images
@@ -149,7 +151,7 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/release"
           cd "$RUNNER_TEMP/release"
           mkdir -p resources/admin-guide-images
-          cp "$RUNNER_TEMP/admin-guide-images/"*.jpg "$RUNNER_TEMP/admin-guide-images/manifest.json" resources/admin-guide-images/
+          cp "$RUNNER_TEMP/admin-guide-images/"*.jpg "$RUNNER_TEMP/admin-guide-images/manifest.json" "$RUNNER_TEMP/admin-guide-images/duta-manifest.json" resources/admin-guide-images/
           test -s resources/admin-guide-images/manifest.json
           test ! -e .env
           test ! -e .git
