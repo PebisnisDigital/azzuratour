@@ -70,4 +70,18 @@ check('affiliate performance aggregates without double counting and isolates acc
  }
  return $tot->leads==$aa->leads+$bb->leads&&$tot->orders==$aa->orders+$bb->orders&&$tot->received==$aa->received+$bb->received;
 });
+check('CRM stages, follow-up history, ownership and payment status isolation',function()use(&$a,&$b){
+ $lead=DB::table('duta_jamaah_claims')->where('affiliate_id',$b)->where('status','pending')->first();
+ $id=(int)$lead->id;$today=AzzuraDutaCrm::today();
+ if(AzzuraDutaCrm::owned($b,$id)->crm_stage!=='new')return false;
+ try{AzzuraDutaCrm::save(req(['stage'=>'contacted','note'=>'Unauthorized']),$a,$id);return false;}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){if($e->getStatusCode()!==404)return false;}
+ if(!rejects(fn()=>AzzuraDutaCrm::save(req(['stage'=>'paid','note'=>'Fake payment']),$b,$id)))return false;
+ AzzuraDutaCrm::save(req(['stage'=>'contacted','note'=>'First contact','next_contact'=>$today]),$b,$id);
+ AzzuraDutaCrm::save(req(['stage'=>'interested','note'=>'Interested','next_contact'=>$today]),$b,$id);
+ $row=AzzuraDutaCrm::owned($b,$id);
+ if($row->crm_stage!=='interested'||AzzuraDutaCrm::history($b,$id)->total()!==2||AzzuraDutaCrm::filtered($b,'due')->count()!==1||AzzuraDutaCrm::filtered($a,'due')->count()!==0)return false;
+ $booked=DB::table('duta_jamaah_claims')->where('affiliate_id',$a)->where('status','converted')->first();
+ AzzuraDutaCrm::save(req(['stage'=>'interested','note'=>'Payment reminder','next_contact'=>$today]),$a,(int)$booked->id);
+ return AzzuraDutaCrm::owned($a,(int)$booked->id)->crm_stage==='booking'&&DB::table('jamaah_transactions')->where('id',$booked->transaction_id)->value('paid_amount')==0;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
