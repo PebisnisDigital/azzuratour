@@ -20,10 +20,19 @@ class AzzuraDutaCrm {
  public static function history(int $affiliate,int $id){
   return DB::table('duta_crm_events')->where('affiliate_id',$affiliate)->where('claim_id',$id)->orderByDesc('id')->paginate(20);
  }
- public static function filtered(int $affiliate,string $filter){
+ public static function filtered(int $affiliate,string $filter,string $search=''){
   $q=DB::query()->fromSub(self::query($affiliate),'crm');
   if($filter==='due')$q->whereIn('crm_stage',['new','contacted','consultation','interested','booking','dp'])->whereNotNull('next_contact')->where('next_contact','<=',self::today());
   elseif(isset(self::LABELS[$filter]))$q->where('crm_stage',$filter);
+  $search=trim($search);
+  if($search!==''){
+   $phone=preg_match('/^[0-9+() .-]+$/D',$search)?preg_replace('/[^0-9]/','',$search):'';
+   if(str_starts_with($phone,'0'))$phone='62'.substr($phone,1);
+   $q->where(function($q)use($search,$phone){
+    $q->whereRaw('LOCATE(LOWER(?),LOWER(name)) > 0',[$search]);
+    if($phone!=='')$q->orWhereRaw('LOCATE(?,whatsapp) > 0',[$phone]);
+   });
+  }
   return $q->orderByRaw('CASE WHEN next_contact IS NULL THEN 1 ELSE 0 END')->orderBy('next_contact')->orderByDesc('id');
  }
  public static function counts(int $affiliate){
