@@ -121,6 +121,8 @@ with sync_playwright() as p:
     capture("komisi",4,"Atur komisi khusus paket dan simpan.","button:has-text('Simpan Komisi Paket')")
     nav("program",1,"/admin/affiliate/programs","Klik Program Affiliate.")
     capture("program",2,"Tombol status promosi berada pada daftar paket.","main form[action^='/admin/affiliate/programs/'] button")
+    nav("bank-konten",1,"/admin/affiliate/bank-konten","Buka Bank Konten Promosi.")
+    capture("bank-konten",2,"Isi judul, kanal dan materi.", "form[action='/admin/affiliate/bank-konten']")
     nav("lock",1,"/admin/affiliate/locks","Klik Lock & Cookie.")
     capture("lock",1,"Atur durasi dan metode cookie referral.","#attribution")
     capture("lock",2,"Pilih jenis lock sesuai kebijakan.","#lock-mode")
@@ -179,7 +181,7 @@ with sync_playwright() as p:
     print("PASS: private screenshots render, enlarge and reject anonymous access",flush=True)
     ctx.close()
     browser.close()
-expected={"mulai","admin","analytics","tracking","artikel","content-seo","technical","seo","google","affiliate","magic","komisi","program","lock","checkout","jamaah","pencairan","website"}
+expected={"mulai","admin","analytics","tracking","artikel","content-seo","technical","seo","google","affiliate","magic","komisi","program","lock","checkout","jamaah","pencairan","website","bank-konten"}
 assert set(manifest)==expected
 (OUT/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
 print("PASS: captured",sum(len(v) for t in manifest.values() for v in t.values()),"real screenshots across",len(manifest),"topics",flush=True)
