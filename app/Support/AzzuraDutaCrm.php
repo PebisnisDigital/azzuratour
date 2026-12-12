@@ -10,7 +10,7 @@ class AzzuraDutaCrm {
   return DB::table('duta_jamaah_claims as c')->where('c.affiliate_id',$affiliate)
    ->leftJoinSub($latest,'latest','latest.claim_id','=','c.id')->leftJoin('duta_crm_events as e','e.id','=','latest.event_id')
    ->leftJoin('jamaah_transactions as t',function($j){$j->on('t.id','=','c.transaction_id')->on('t.affiliate_id','=','c.affiliate_id');})
-   ->select('c.*','e.note as last_note','e.next_contact','e.created_at as last_contact','t.status as payment_status','t.paid_amount','t.total')
+   ->select('c.*','e.id as crm_event_id','e.note as last_note','e.next_contact','e.created_at as last_contact','t.status as payment_status','t.paid_amount','t.total')
    ->selectRaw("CASE WHEN c.status='rejected' THEN 'rejected' WHEN c.status='converted' THEN CASE WHEN t.status='paid' THEN 'paid' WHEN t.status='cancelled' THEN 'cancelled' WHEN t.status='pending' AND t.paid_amount>0 THEN 'dp' WHEN t.status='pending' THEN 'booking' ELSE 'review' END ELSE COALESCE(e.stage,'new') END as crm_stage");
  }
  public static function editable($row):bool{return in_array($row->crm_stage,['new','contacted','consultation','interested','not_interested','booking','dp'],true);}
