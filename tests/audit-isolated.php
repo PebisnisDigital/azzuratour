@@ -95,4 +95,19 @@ check('notifications derive verified activity and due reminders, read state is i
  $bCount=AzzuraDutaNotifications::unread($b);AzzuraDutaNotifications::markVisible($b,[$key,$other->first()->event_key]);
  return AzzuraDutaNotifications::unread($b)===$bCount-1;
 });
+check('daily agenda is exclusive, scoped and respects future schedules and closure',function()use(&$a,&$b,&$program){
+ $today=AzzuraDutaCrm::today();
+ $ac=AzzuraDutaAgenda::counts($a);$bc=AzzuraDutaAgenda::counts($b);
+ if($ac['today']!==1||$bc['today']!==1||array_sum($ac)!==1||array_sum($bc)!==1)return false;
+ $id=AzzuraDutaLeads::create(req(['name'=>'Audit Agenda New','whatsapp'=>'081234567894','program_id'=>$program,'consent'=>1]),$b);
+ if(AzzuraDutaAgenda::counts($b)['new']!==1||AzzuraDutaAgenda::rows($a,'all')->where('id',$id)->exists())return false;
+ $future=now('Asia/Jakarta')->addDay()->toDateString();
+ AzzuraDutaCrm::save(req(['stage'=>'interested','note'=>'Scheduled later','next_contact'=>$future]),$b,$id);
+ if(AzzuraDutaAgenda::rows($b,'all')->where('id',$id)->exists())return false;
+ AzzuraDutaCrm::save(req(['stage'=>'not_interested','note'=>'Not interested']),$b,$id);
+ if(AzzuraDutaAgenda::rows($b,'all')->where('id',$id)->exists())return false;
+ $lead=DB::table('duta_jamaah_claims')->where('affiliate_id',$b)->where('status','pending')->where('id','!=',$id)->first();
+ DB::table('duta_crm_events')->where('claim_id',$lead->id)->where('affiliate_id',$b)->update(['next_contact'=>now('Asia/Jakarta')->subDay()->toDateString()]);
+ $bc=AzzuraDutaAgenda::counts($b);return $bc['overdue']===1&&$bc['today']===0&&array_sum($bc)===1;
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);
