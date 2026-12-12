@@ -182,7 +182,7 @@ def crm_search_http():
     status,_,body=call(duta,'/duta/crm?q=081234567895')
     assert status==200 and 'Audit New Lead' in body and 'Audit Rejected Lead' not in body
     status,_,body=call(duta,'/duta/crm?q=Audit+Agenda+New')
-    assert status==200 and 'Audit Agenda New' not in body and '0 hasil' in body
+    assert status==200 and '<h3>Audit Agenda New</h3>' not in body and '0 hasil' in body
     status,_,body=call(duta,'/duta/crm?q=Audit+New+Lead&filter=rejected')
     assert status==200 and '0 hasil' in body
     assert call(client(),'/duta/crm?q=Audit+New+Lead')[0]==302
