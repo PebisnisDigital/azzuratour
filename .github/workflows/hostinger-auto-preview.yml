@@ -105,7 +105,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/guide-browser"
           "$RUNNER_TEMP/guide-browser/bin/pip" install --disable-pip-version-check playwright==1.56.0
           "$RUNNER_TEMP/guide-browser/bin/python" -m playwright install --with-deps --only-shell chromium
+          rm -f /tmp/azzura-guide-fixtures.json
+          php -l tests/seed-admin-guide.php
           php tests/seed-admin-guide.php
+          test -s /tmp/azzura-guide-fixtures.json
           php -S 127.0.0.1:8080 -t public public/index.php >/tmp/guide-browser.log 2>&1 &
           pid=$!
           trap 'kill "$pid" || true' EXIT
