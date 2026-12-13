@@ -13,6 +13,17 @@ class AzzuraCms {
             $items=[];
             foreach(DB::table('cms_items')->where('kind',$kind)->where('published',true)->orderBy('id')->get() as $row) {
                 $p=json_decode($row->payload,true); if(!is_array($p)) continue;
+                // Client-approved I'tikaf poster revision; use a fresh URL to bypass stale browser assets.
+                // Preserve any later CMS media upload rather than pinning the program permanently.
+                if ($kind==='program' && $row->slug==='itikaf-tanah-suci' && is_file(public_path('images/itikaf-tanah-suci-2027.webp'))) {
+                    $oldPoster=$p['poster']??null;
+                    $legacy=$oldPoster==='itikaf-tanah-suci.webp' || $oldPoster==='itikaf-tanah-suci-640.webp' || !$oldPoster;
+                    if (!$legacy && is_string($oldPoster) && str_starts_with($oldPoster,'cms-')) {
+                        $uploaded=DB::table('cms_media')->where('filename',$oldPoster)->value('created_at');
+                        $legacy=$uploaded && (string)$uploaded < '2026-12-13 04:17:03';
+                    }
+                    if ($legacy) $p['poster']='itikaf-tanah-suci-2027.webp';
+                }
                 $p['published']=true; $items[$row->slug]=$p;
             }
             return $items;
