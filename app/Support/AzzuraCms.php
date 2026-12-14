@@ -24,6 +24,11 @@ class AzzuraCms {
                     }
                     if ($legacy) $p['poster']='itikaf-tanah-suci-2027.webp';
                 }
+                // Correct the obsolete brochure duration for this specific departure only.
+                if ($kind==='program' && $row->slug==='itikaf-tanah-suci' && ($p['departure']??null)==='2027-02-21') {
+                    if (in_array($p['duration']??null,['14 hari (brosur)','14 hari'],true)) $p['duration']='16 hari';
+                    if (($p['note']??null)==='Brosur mencantumkan durasi 14 hari, tetapi rentang tanggalnya adalah 21 Februari–8 Maret 2027. Mohon konfirmasi durasi dan jadwal kepada Azzura.') $p['note']=null;
+                }
                 $p['published']=true; $items[$row->slug]=$p;
             }
             return $items;
