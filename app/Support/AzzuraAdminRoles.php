@@ -61,6 +61,24 @@ class AzzuraAdminRoles {
    self::log($r,$id,'update',$a->role.' → '.$role.'; '.($a->enabled?'aktif':'nonaktif').' → '.($enabled?'aktif':'nonaktif'));
   },3);
  }
+ public static function delete(Request $r,int $id):void{
+  self::authorize($r);
+  DB::transaction(function()use($r,$id){
+   $rows=DB::table('portal_admin_accounts')->orderBy('id')->lockForUpdate()->get();
+   $actor=$r->session()->get('azzura_admin_id');
+   if($actor){
+    $current=$rows->firstWhere('id',(int)$actor);
+    abort_unless($current&&$current->enabled&&$current->role==='superadmin'&&(int)$current->auth_version===(int)$r->session()->get('azzura_admin_version'),403);
+    if((int)$actor===$id)throw ValidationException::withMessages(['admin'=>'Anda tidak dapat menghapus akun sendiri.']);
+   }
+   $a=$rows->firstWhere('id',$id);abort_unless($a,404);
+   if($a->role==='superadmin'&&$a->enabled&&$rows->filter(fn($x)=>$x->enabled&&$x->role==='superadmin'&&(int)$x->id!==$id)->isEmpty())throw ValidationException::withMessages(['admin'=>'Superadmin aktif terakhir tidak dapat dihapus.']);
+   // Remove all account-linked invitations, including recovery tokens, but preserve audit and operational records.
+   DB::table('portal_invitations')->where('admin_id',$id)->delete();
+   self::log($r,$id,'delete','Akun #'.$id.' dihapus permanen; role: '.$a->role);
+   DB::table('portal_admin_accounts')->where('id',$id)->delete();
+  },3);
+ }
  public static function reissue(Request $r,int $id):string{
   self::authorize($r);return DB::transaction(function()use($r,$id){$a=DB::table('portal_admin_accounts')->where('id',$id)->lockForUpdate()->first();abort_unless($a,404);if($a->password_hash||$a->enabled)throw ValidationException::withMessages(['email'=>'Akun sudah pernah diaktifkan.']);self::log($r,$id,'invite','Undangan baru diterbitkan');return self::invite($a);},3);
  }

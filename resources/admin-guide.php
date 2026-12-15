@@ -8,6 +8,7 @@ return [['id'=>'mulai','group'=>'Mulai','title'=>'Masuk & mulai bekerja','desc'=
 'Isi nama dan email staf, pilih role sesuai tugas, lalu tekan Tambah Admin.',
 'Tekan Salin Undangan dan kirim secara pribadi. Staf membuka link, menentukan password, lalu login.',
 'Pada daftar akun, ubah Role atau Status dan tekan Simpan Hak Akses. Untuk undangan yang belum dipakai, gunakan Buat Undangan Baru atau Batalkan Undangan.',
+'Untuk menghapus akun yang salah atau tidak diperlukan, tekan Hapus Admin Permanen dan konfirmasi. Email dapat didaftarkan ulang; link lama tidak berlaku.',
 'Periksa Riwayat Perubahan Akses untuk meninjau perubahan.'],'note'=>'Undangan berlaku 7 hari dan sekali pakai. Perubahan role/status membatalkan sesi akun. Akun sendiri dan Superadmin aktif terakhir dilindungi.'],
 ['id'=>'analytics','group'=>'Marketing','title'=>'Live Analytics','desc'=>'Pantau pengunjung, sumber traffic, dan konversi.','url'=>'/admin/analytics','steps'=>['Buka Live Analytics. Lihat pengunjung aktif dan angka aktivitas hari ini.',
 'Pilih periode Hari ini, 7, 30, atau 90 hari pada Riwayat traffic.',

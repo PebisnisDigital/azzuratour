@@ -121,4 +121,43 @@ check('content bank publishes only approved materials and renders per-affiliate 
  AzzuraDutaContent::save(req(array_merge($v,['published'=>0])),$id);
  return !AzzuraDutaContent::available($aa,$program,'wa_status')['rows']->contains('id',$id)&&AzzuraAdminRoles::allows('affiliate','admin/affiliate/bank-konten','POST')&&!AzzuraAdminRoles::allows('editor','admin/affiliate/bank-konten','POST');
 });
+
+check('admin permanent deletion: authorization, protected accounts, token cleanup, session invalidation and email reuse',function(){
+ DB::beginTransaction();
+ try{
+  $request=function(array $data=[],?object $account=null){
+   $r=Request::create('/audit','POST',$data);
+   $s=new \Illuminate\Session\Store('admin-delete-audit',new \Illuminate\Session\ArraySessionHandler(120));$s->start();$r->setLaravelSession($s);
+   if($account)AzzuraPortalAccounts::signIn($r,$account);
+   return $r;
+  };
+  $insert=function(string $role,string $email){
+   $id=DB::table('portal_admin_accounts')->insertGetId(['name'=>'Delete audit','email'=>$email,'role'=>$role,'enabled'=>true,'password_hash'=>password_hash('Delete-audit-only-123',PASSWORD_BCRYPT),'created_at'=>now(),'updated_at'=>now()]);
+   return DB::table('portal_admin_accounts')->where('id',$id)->first();
+  };
+  $super=$insert('superadmin','delete-super@example.invalid');$owner=$request([],$super);
+  $ordinary=$insert('admin','delete-ordinary@example.invalid');$staff=$request([],$ordinary);
+  $pendingData=['name'=>'Delete pending','email'=>'delete-pending@example.invalid','role'=>'editor'];
+  $link=AzzuraAdminRoles::create($request($pendingData,$super));$pending=DB::table('portal_admin_accounts')->where('email',$pendingData['email'])->first();
+  try{AzzuraAdminRoles::delete($staff,$pending->id);return false;}catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){if($e->getStatusCode()!==403)return false;}
+  if(!rejects(fn()=>AzzuraAdminRoles::delete($owner,$super->id)))return false;
+  DB::table('portal_admin_accounts')->where('role','superadmin')->where('id','!=',$super->id)->update(['enabled'=>false]);
+  $legacy=$request();$legacy->session()->put('azzura_admin',true);
+  if(!rejects(fn()=>AzzuraAdminRoles::delete($legacy,$super->id)))return false;
+  $counts=[];foreach(['affiliate_accounts','jamaah_transactions','cms_items','commission_withdrawals'] as $table)$counts[$table]=DB::table($table)->count();
+  AzzuraAdminRoles::delete($owner,$pending->id);
+  if(DB::table('portal_admin_accounts')->where('id',$pending->id)->exists()||DB::table('portal_invitations')->where('admin_id',$pending->id)->exists())return false;
+  $newLink=AzzuraAdminRoles::create($request($pendingData,$super));
+  $new=DB::table('portal_admin_accounts')->where('email',$pendingData['email'])->first();
+  if(!$new||$new->id===$pending->id||$newLink===$link||$new->enabled||$new->password_hash)return false;
+  if(DB::table('portal_invitations')->where('token_hash',hash('sha256',explode('#',$link)[1]))->exists())return false;
+  DB::table('portal_invitations')->insert(['role'=>'reset-admin','label'=>'Audit recovery','token_hash'=>hash('sha256',random_bytes(32)),'admin_id'=>$ordinary->id,'expires_at'=>now()->addDay(),'created_at'=>now(),'updated_at'=>now()]);
+  if(!AzzuraPortalAccounts::validSession($staff))return false;
+  AzzuraAdminRoles::delete($owner,$ordinary->id);
+  if(AzzuraPortalAccounts::validSession($staff)||DB::table('portal_invitations')->where('admin_id',$ordinary->id)->exists())return false;
+  if(DB::table('portal_admin_audit')->whereIn('target_id',[$pending->id,$ordinary->id])->where('action','delete')->count()!==2)return false;
+  foreach($counts as $table=>$count)if(DB::table($table)->count()!==$count)return false;
+  return true;
+ }finally{DB::rollBack();}
+});
 echo "AUDIT: $passed passed, $failed failed\n";exit($failed?1:0);

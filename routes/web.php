@@ -110,6 +110,7 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     Route::get('/admins',fn()=>view('admin.panel',['page'=>'admins','adminRows'=>AzzuraAdminRoles::rows(),'adminAudit'=>AzzuraAdminRoles::audit()]));
     Route::post('/admins',fn(Request $r)=>redirect('/admin/admins')->with('admin_invite',AzzuraAdminRoles::create($r))->with('success','Undangan admin berhasil dibuat.'));
     Route::post('/admins/{id}',function(Request $r,$id){AzzuraAdminRoles::update($r,(int)$id);return redirect('/admin/admins')->with('success','Hak akses tersimpan. Sesi akun yang berubah telah dibatalkan.');})->whereNumber('id');
+    Route::post('/admins/{id}/delete',function(Request $r,$id){AzzuraAdminRoles::delete($r,(int)$id);return redirect('/admin/admins')->with('success','Admin dihapus permanen. Email dapat didaftarkan ulang.');})->whereNumber('id');
     Route::post('/admins/{id}/invite',fn(Request $r,$id)=>redirect('/admin/admins')->with('admin_invite',AzzuraAdminRoles::reissue($r,(int)$id))->with('success','Undangan baru dibuat.'))->whereNumber('id');
     Route::post('/admins/{id}/cancel',function(Request $r,$id){AzzuraAdminRoles::cancel($r,(int)$id);return redirect('/admin/admins')->with('success','Undangan lama dibatalkan.');})->whereNumber('id');
     Route::get('/seo-integrations',fn()=>view('admin.panel',['page'=>'seo-integrations','googleSeo'=>AzzuraGoogleSeo::state()]));
