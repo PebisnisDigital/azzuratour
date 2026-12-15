@@ -127,14 +127,31 @@ with sync_playwright() as p:
     for width in (320,390,768,1440):
         page.set_viewport_size({"width":width,"height":900})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,"admin accounts overflow")
-        for btn in account.locator("button").all():
+        trigger=account.locator("summary")
+        expect(trigger).to_be_visible()
+        assert trigger.bounding_box()["height"]>=43
+        trigger.click()
+        for btn in account.locator(".admin-menu-items button").all():
             expect(btn).to_be_visible()
             rect=btn.bounding_box()
             assert rect and rect["height"]>=43 and rect["x"]>=0 and rect["x"]+rect["width"]<=width+1,(width,btn.inner_text(),rect)
+        account.locator(".admin-edit-open").click()
+        expect(account.locator("dialog")).to_be_visible()
+        assert account.locator("dialog").bounding_box()["width"]<=width
+        account.locator(".admin-edit-close").click()
+        expect(account.locator("dialog")).not_to_be_visible()
     page.set_viewport_size({"width":1440,"height":1000})
-    capture("admin",4,"Tombol pengelolaan akun tersusun rapi.",".admin-account-row:has-text('staf-contoh@example.invalid')")
+    for selector in (".admin-role-text",".admin-status",".admin-account-menu"):
+        positions=[item.bounding_box()["x"] for item in page.locator(".admin-account-row "+selector).all()]
+        assert max(positions)-min(positions)<=1,(selector,positions)
+    capture("admin",4,"Daftar admin dengan kolom tetap.",".admin-list")
+    account.locator("summary").click()
+    capture("admin",4,"Buka Kelola untuk memilih tindakan.",".admin-account-row:has-text('staf-contoh@example.invalid') .admin-menu-items")
+    account.locator(".admin-edit-open").click()
+    capture("admin",4,"Ubah role atau status di jendela edit.",".admin-account-row:has-text('staf-contoh@example.invalid') dialog")
+    account.locator(".admin-edit-close").click()
     page.set_viewport_size({"width":390,"height":844})
-    capture("admin",4,"Tampilan HP: pengelolaan akun tanpa geser horizontal.",".admin-account-row:has-text('staf-contoh@example.invalid')")
+    capture("admin",4,"Tampilan HP: daftar ringkas tanpa geser horizontal.",".admin-account-row:has-text('staf-contoh@example.invalid')")
     page.set_viewport_size({"width":1440,"height":1000})
     print("PASS: admin account actions desktop and mobile",flush=True)
 
