@@ -64,7 +64,7 @@ with sync_playwright() as p:
     # Responsive and keyboard checks in the isolated application.
     for width in (320,390,768,1440):
         page.set_viewport_size({"width":width,"height":900})
-        for path in ("/admin/content/article","/admin/affiliate","/admin/jamaah","/admin/checkout","/admin/affiliate/bank-konten","/admin/affiliate/withdrawals"):
+        for path in ("/admin/content/article","/admin/admins","/admin/affiliate","/admin/jamaah","/admin/checkout","/admin/affiliate/bank-konten","/admin/affiliate/withdrawals"):
             go(path)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,path,"horizontal overflow")
             assert page.locator("main h1").is_visible()
@@ -123,6 +123,21 @@ with sync_playwright() as p:
     page.locator("#admin-role").select_option("editor")
     click("form[action='/admin/admins'] button")
     capture("admin",3,"Undangan dibuat. Salin dan kirim pribadi (token disamarkan).","#admin-invite",mask=True)
+    account=page.locator(".admin-account-row").filter(has_text="staf-contoh@example.invalid")
+    for width in (320,390,768,1440):
+        page.set_viewport_size({"width":width,"height":900})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),(width,"admin accounts overflow")
+        for btn in account.locator("button").all():
+            expect(btn).to_be_visible()
+            rect=btn.bounding_box()
+            assert rect and rect["height"]>=43 and rect["x"]>=0 and rect["x"]+rect["width"]<=width+1,(width,btn.inner_text(),rect)
+    page.set_viewport_size({"width":1440,"height":1000})
+    capture("admin",4,"Tombol pengelolaan akun tersusun rapi.",".admin-account-row:has-text('staf-contoh@example.invalid')")
+    page.set_viewport_size({"width":390,"height":844})
+    capture("admin",4,"Tampilan HP: pengelolaan akun tanpa geser horizontal.",".admin-account-row:has-text('staf-contoh@example.invalid')")
+    page.set_viewport_size({"width":1440,"height":1000})
+    print("PASS: admin account actions desktop and mobile",flush=True)
+
 
     nav("affiliate",1,"/admin/affiliate","Klik Affiliate.")
     capture("affiliate",1,"Klik tambah affiliate.","a.btn[href='/admin/affiliate/new']")

@@ -13,7 +13,7 @@
 .admin-account-row .field{min-width:0}
 .admin-account-row .field label,.admin-create .field label{font-size:12px}
 .admin-account-tools{grid-column:2;display:flex;justify-content:flex-end;align-items:stretch;gap:8px;flex-wrap:wrap}
-.admin-account-tools:empty{display:none}
+.admin-account-tools:empty,.admin-account-tools:not(:has(form)){display:none}
 .admin-account-tools>form,.admin-account-tools>.actions,.admin-account-tools>.actions>form{margin:0!important}
 .admin-account-tools .actions{gap:8px}
 .admin-account-tools button{width:100%;border:1px solid var(--beige);background:var(--cream);color:var(--brown)}
@@ -22,6 +22,7 @@
 .admin-recovery{border-top:1px solid var(--beige);padding-top:12px;margin-top:15px;font-size:12px;color:var(--brown)}
 .admin-recovery summary{font-weight:650;cursor:pointer}
 .admin-recovery p{margin:8px 0 0}
+@media(min-width:1251px){.admin-account-row:not(:has(.admin-invite-tools)):has(.admin-delete){grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) auto;align-items:end}.admin-account-row:not(:has(.admin-invite-tools)) .admin-account-tools{grid-column:3}.admin-account-row:not(:has(.admin-invite-tools)) .admin-account-identity{align-self:center}}
 @media(max-width:1250px){.admin-account-row{grid-template-columns:minmax(0,1fr);gap:12px}.admin-account-tools{grid-column:1}}
 @media(max-width:1000px){.admin-create .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.admin-create .grid{grid-template-columns:1fr;gap:10px}.admin-list{padding:13px}.admin-account-row{padding:12px;gap:10px}.admin-account-row>.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-account-row>.grid>.full{grid-column:1/-1}.admin-account-tools,.admin-account-tools .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.admin-account-tools>.actions{grid-column:1/-1}.admin-account-tools>form{grid-column:1/-1}.admin-account-tools button{white-space:normal}}
