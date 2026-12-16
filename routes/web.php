@@ -56,7 +56,7 @@ Route::get('/program/{slug}', function (string $slug) {
 Route::view('/daftar-affiliate', 'affiliate-register')->name('affiliate.register');
 Route::redirect('/daftar-affilaite', '/daftar-affiliate', 301);
 
-Route::get('/images/{file}',[AzzuraCms::class,'media'])->where('file','[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)');
+Route::get('/images/{file}',[AzzuraCms::class,'media'])->where('file','[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png|avif)');
 Route::get('/artikel',function(Request $r){
     $category=is_string($r->query('kategori'))?mb_substr(trim($r->query('kategori')),0,100):'';
     $q=is_string($r->query('q'))?mb_substr(trim($r->query('q')),0,100):'';
