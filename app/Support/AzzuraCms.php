@@ -35,12 +35,12 @@ class AzzuraCms {
         } catch(\Throwable $e) { report($e); return []; }
     }
     public static function imageExists(?string $file): bool {
-        if(!$file || !preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)$~i',$file)) return false;
+        if(!$file || !preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png|avif)$~i',$file)) return false;
         if(is_file(public_path('images/'.$file))) return true;
         try { return DB::table('cms_media')->where('filename',$file)->exists(); } catch(\Throwable $e) { return false; }
     }
     public static function media(Request $request, string $file) {
-        abort_unless(preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png)$~i',$file),404);
+        abort_unless(preg_match('~^[A-Za-z0-9_-]+\.(webp|jpg|jpeg|png|avif)$~i',$file),404);
         $media=DB::table('cms_media')->where('filename',$file)->first(); abort_unless($media,404);
         $public=AzzuraSite::publicImage($file);
         foreach(DB::table('cms_items')->where('published',true)->whereIn('kind',['program','photo','article'])->pluck('payload') as $json) {
@@ -50,10 +50,15 @@ class AzzuraCms {
         abort_unless($public||AzzuraAdminRoles::allows(AzzuraAdminRoles::role($request),'admin/content/article'),404);
         return response(base64_decode($media->data),200,['Content-Type'=>$media->mime,'X-Content-Type-Options'=>'nosniff','Cache-Control'=>$public?'public,max-age=300':'private,no-store']);
     }
-    public static function saveImage(Request $r): ?string {
+    public static function saveImage(Request $r,bool $allowAvif=false): ?string {
         if(!$r->hasFile('image')) return null;
         $f=$r->file('image'); $mime=$f->getMimeType();
         $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime]??null;
+        if($allowAvif && $mime==='image/avif'){
+            $info=@getimagesize($f->getRealPath());
+            if(($info['mime']??null)!=='image/avif') throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'File AVIF tidak valid.']);
+            $ext='avif';
+        }
         abort_unless($ext,422);
         $name='cms-'.Str::random(32).'.'.$ext;
         DB::table('cms_media')->insert(['filename'=>$name,'mime'=>$mime,'data'=>base64_encode(file_get_contents($f->getRealPath())),'created_at'=>now()]);
@@ -87,13 +92,13 @@ class AzzuraCms {
             $file=self::saveImage($r)??($old['file']??null); if(!$file)throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'Unggah foto Instagram yang diizinkan.']);
             return ['alt'=>$v['alt'],'post_url'=>$v['post_url']??null,'file'=>$file];
         }
-        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required_without:body_html|nullable|string|max:30000','body_html'=>'nullable|string|max:120000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','focus_keyword'=>'nullable|string|max:120','poster_alt'=>'nullable|string|max:200','slug'=>'nullable|string|max:150','image'=>'nullable|image|mimes:jpg,jpeg,png,webp|max:3072']);
+        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required_without:body_html|nullable|string|max:30000','body_html'=>'nullable|string|max:120000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','focus_keyword'=>'nullable|string|max:120','poster_alt'=>'nullable|string|max:200','slug'=>'nullable|string|max:150','image'=>'nullable|file|mimetypes:image/jpeg,image/png,image/webp,image/avif|max:3072']);
         if(!empty($v['body_html'])){
             $v['body_html']=AzzuraArticleHtml::clean($v['body_html']);
             $v['body']=AzzuraArticleHtml::plain($v['body_html']);
             if($v['body']===''||mb_strlen($v['body'])>30000)throw \Illuminate\Validation\ValidationException::withMessages(['body'=>'Isi artikel wajib diisi dan maksimal 30.000 karakter teks.']);
         }else unset($v['body_html']);
-        unset($v['image'],$v['slug']);$v['poster']=self::saveImage($r)??($old['poster']??null);return $v;
+        unset($v['image'],$v['slug']);$v['poster']=self::saveImage($r,true)??($old['poster']??null);return $v;
     }
 }
 class AzzuraAdminGate {
