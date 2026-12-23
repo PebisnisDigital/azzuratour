@@ -8,9 +8,11 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   const cwd=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'azzura-audit-'));
   for(const name of ['composer.json','composer.lock']) fs.copyFileSync(name,path.join(cwd,name));
   const targets=["guzzlehttp/guzzle","league/commonmark","symfony/error-handler","symfony/http-foundation","symfony/http-kernel","symfony/mailer","symfony/mime","symfony/routing"];
-  execFileSync('composer',['update', ...targets, '--no-install','--no-interaction','--no-scripts','--no-plugins','--no-progress'],{cwd,stdio:'inherit'});
+  execFileSync('composer',['update', ...targets, '--with-dependencies','--minimal-changes','--no-install','--no-interaction','--no-scripts','--no-plugins','--no-progress'],{cwd,stdio:'inherit'});
   const packages=JSON.parse(fs.readFileSync(path.join(cwd,'composer.lock'),'utf8')).packages;
-  for(const pkg of packages.filter(p=>targets.includes(p.name))){
+  const before=JSON.parse(fs.readFileSync('composer.lock','utf8')).packages;
+  assert.deepEqual(packages.map(p=>p.name),before.map(p=>p.name));
+  for(const pkg of packages.filter((p,i)=>p.version!==before[i].version)){
     assert.ok(pkg.source.url.startsWith('https://github.com/'));
     console.log('RESOLVED_PUBLIC_PACKAGE '+JSON.stringify(pkg));
   }
