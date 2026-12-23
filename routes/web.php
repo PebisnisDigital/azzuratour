@@ -190,8 +190,8 @@ Route::prefix('admin')->middleware(AzzuraAdminGate::class)->group(function(){
     })->middleware('throttle:120,1,article-seo-score');
     Route::post('/content/article/{id}/technical-seo',fn(Request $r,$id)=>AzzuraTechnicalSeo::run($r,(int)$id))->whereNumber('id')->middleware('throttle:6,1,technical-seo');
     Route::post('/content/article/image',function(Request $r){
-        $r->validate(['image'=>'required|image|mimes:jpg,jpeg,png,webp|max:3072']);
-        return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r)]);
+        $r->validate(['image'=>'required|'.AzzuraCms::ARTICLE_IMAGE_RULES]);
+        return response()->json(['url'=>'/images/'.AzzuraCms::saveImage($r, true)]);
     })->middleware('throttle:20,1,article-image');
     Route::get('/content/article/new',fn()=>view('admin.panel',['page'=>'edit','row'=>null,'p'=>[]]));
     Route::get('/content/article/{id}',function($id){$row=DB::table('cms_items')->where('kind','article')->where('id',$id)->first();abort_unless($row,404);return view('admin.panel',['page'=>'edit','row'=>$row,'p'=>json_decode($row->payload,true)??[]]);})->whereNumber('id');
