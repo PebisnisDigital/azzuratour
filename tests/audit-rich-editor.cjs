@@ -3,6 +3,12 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 await p.goto(base+'/admin/content/article/new');await p.locator('#email').fill(process.env.AZZURA_ADMIN_EMAIL);await p.locator('#password').fill(process.env.AZZURA_ADMIN_PASSWORD);await p.locator('button[type=submit]').click();await p.waitForURL('**/admin/content/article');
 assert.equal(await p.locator('[data-nav-label="Dashboard"]').count(),0);assert.equal(await p.locator('.article-create').count(),1);assert.equal(await p.locator('.kpi').count(),3);assert.equal(await p.locator('[data-nav-label="Artikel & Blog"]').evaluate(e=>e.classList.contains('active')),true);await p.goto(base+'/admin');await p.waitForURL(base+'/admin/content/article');await p.locator('.article-create').click();await p.waitForURL(base+'/admin/content/article/new');await p.locator('.tiptap').waitFor();await p.locator('#title').fill('Audit Rich Editor');await p.locator('#focus_keyword').fill('umroh pertama');assert.equal(await p.locator('#slug').inputValue(),'audit-rich-editor');const edit=p.locator('.tiptap');await edit.click();await edit.pressSequentially('Panduan Umroh');await p.locator('[data-rich=h2]').click();await edit.press('End');await edit.press('Enter');await edit.pressSequentially('Isi artikel dengan format.');await p.locator('[data-rich=table]').click();assert.ok(await edit.locator('table').isVisible());await p.locator('[data-rich=addRow]').click();assert.equal(await edit.locator('tr').count(),4);
 await p.locator('[data-rich=image]').click();await p.locator('#rich-image-file').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ZkAAAAASUVORK5CYII=','base64')});await p.locator('#rich-image-alt').fill('Foto uji');await p.locator('#rich-image-apply').click();await edit.locator('img').waitFor();assert.equal(await edit.locator('img').getAttribute('alt'),'Foto uji');
+// Move the caret away from the selected PNG before inserting a second block.
+await edit.press('Control+End');
+await edit.press('Enter');
+await edit.pressSequentially('Foto berikutnya');
+await edit.press('Enter');
+assert.equal(await edit.locator('img[alt="Foto uji"]').count(),1);
 // Exercise the inline upload independently of the thumbnail, including guest access.
 const avif=Buffer.from('AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAcAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAQAAAAEAAAABBwaXhpAAAAAAMICAgAAAAMYXYxQ4EADAAAAAATY29scm5jbHgAAgACAAIAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAkbWRhdAoGGAz/2gCAMhIYAAAAUAAAAKmMwyOlEoC0UMA=','base64');
 await p.locator('[data-rich=image]').click();
@@ -18,6 +24,9 @@ const {url}=await responseAvif.json();
 assert.match(url,/^\/images\/cms-\w+\.avif$/);
 const avifSelector='img[alt="Gambar AVIF"]';
 await edit.locator(avifSelector).evaluate(e=>e.decode());
+assert.equal(await edit.locator('img').count(),2);
+assert.ok((await p.locator('#body_html').inputValue()).includes(url));
+console.log('PASS editor displays both uploaded images');
 const invalid=await p.request.post(base+'/admin/content/article/image',{
   headers:{Accept:'application/json'},
   multipart:{_token:await p.locator('[name=_token]').first().inputValue(),
