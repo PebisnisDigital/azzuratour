@@ -3,6 +3,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 class AzzuraCms {
+    public const ARTICLE_IMAGE_RULES = 'file|mimetypes:image/jpeg,image/png,image/webp,image/avif|max:3072';
     public static function kinds(): array { return ['program'=>'Program Perjalanan','video'=>'Video YouTube','photo'=>'Foto Instagram','article'=>'Artikel']; }
     public static function published(string $kind): array {
         if (!env('DB_HOST')) {
@@ -92,7 +93,7 @@ class AzzuraCms {
             $file=self::saveImage($r)??($old['file']??null); if(!$file)throw \Illuminate\Validation\ValidationException::withMessages(['image'=>'Unggah foto Instagram yang diizinkan.']);
             return ['alt'=>$v['alt'],'post_url'=>$v['post_url']??null,'file'=>$file];
         }
-        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required_without:body_html|nullable|string|max:30000','body_html'=>'nullable|string|max:120000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','focus_keyword'=>'nullable|string|max:120','poster_alt'=>'nullable|string|max:200','slug'=>'nullable|string|max:150','image'=>'nullable|file|mimetypes:image/jpeg,image/png,image/webp,image/avif|max:3072']);
+        $v=$r->validate(['title'=>'required|string|max:180','description'=>'nullable|string|max:300','body'=>'required_without:body_html|nullable|string|max:30000','body_html'=>'nullable|string|max:120000','category'=>'nullable|string|max:100','seo_title'=>'nullable|string|max:180','focus_keyword'=>'nullable|string|max:120','poster_alt'=>'nullable|string|max:200','slug'=>'nullable|string|max:150','image'=>'nullable|'.self::ARTICLE_IMAGE_RULES]);
         if(!empty($v['body_html'])){
             $v['body_html']=AzzuraArticleHtml::clean($v['body_html']);
             $v['body']=AzzuraArticleHtml::plain($v['body_html']);

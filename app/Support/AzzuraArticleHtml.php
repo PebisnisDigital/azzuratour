@@ -18,7 +18,7 @@ class AzzuraArticleHtml {
             if(!in_array($tag,$allowed,true)){foreach($node->childNodes as $child)$walk($child,$parent,$depth+1);return;}
             if($tag==='img'){
                 $src=$node->getAttribute('src');
-                if(!preg_match('~^/images/([A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png))$~D',$src,$m)||!AzzuraCms::imageExists($m[1]))return;
+                if(!preg_match('~^/images/([A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png|avif))$~D',$src,$m)||!AzzuraCms::imageExists($m[1]))return;
             }
             $el=$out->createElement($tag);
             if($tag==='a'){
@@ -38,7 +38,7 @@ class AzzuraArticleHtml {
         return trim(html_entity_decode(strip_tags(preg_replace('~</(?:p|h[234]|li|tr|blockquote|pre)>|<br\s*/?>~i',"\n",$html)),ENT_QUOTES|ENT_HTML5,'UTF-8'));
     }
     public static function files(string $html):array {
-        preg_match_all('~<img\b[^>]*\bsrc="/images/([A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png))"~i',$html,$m);
+        preg_match_all('~<img\b[^>]*\bsrc="/images/([A-Za-z0-9_-]+\.(?:webp|jpg|jpeg|png|avif))"~i',$html,$m);
         return array_values(array_unique($m[1]??[]));
     }
 }
