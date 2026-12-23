@@ -1,4 +1,21 @@
 const {chromium}=require('playwright');const assert=require('node:assert/strict');
+// Temporary isolated audit only. Resolve the eight flagged public Composer packages
+// in a scratch directory, leaving the running browser test app untouched.
+{
+  const fs = require('node:fs'), path = require('node:path'), {execFileSync}=require('node:child_process');
+  assert.equal(process.env.APP_ENV,'testing');
+  assert.equal(process.env.DB_DATABASE,'azzura_audit');
+  const cwd=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'azzura-audit-'));
+  for(const name of ['composer.json','composer.lock']) fs.copyFileSync(name,path.join(cwd,name));
+  const targets=["guzzlehttp/guzzle","league/commonmark","symfony/error-handler","symfony/http-foundation","symfony/http-kernel","symfony/mailer","symfony/mime","symfony/routing"];
+  execFileSync('composer',['update', ...targets, '--no-install','--no-interaction','--no-scripts','--no-plugins','--no-progress'],{cwd,stdio:'inherit'});
+  const packages=JSON.parse(fs.readFileSync(path.join(cwd,'composer.lock'),'utf8')).packages;
+  for(const pkg of packages.filter(p=>targets.includes(p.name))){
+    assert.ok(pkg.source.url.startsWith('https://github.com/'));
+    console.log('RESOLVED_PUBLIC_PACKAGE '+JSON.stringify(pkg));
+  }
+  execFileSync('composer',['audit','--locked','--no-dev'],{cwd,stdio:'inherit'});
+}
 (async()=>{const b=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});const base='http://127.0.0.1:8080';const p=await b.newPage({viewport:{width:390,height:844}});
 await p.goto(base+'/admin/content/article/new');await p.locator('#email').fill(process.env.AZZURA_ADMIN_EMAIL);await p.locator('#password').fill(process.env.AZZURA_ADMIN_PASSWORD);await p.locator('button[type=submit]').click();await p.waitForURL('**/admin/content/article');
 assert.equal(await p.locator('[data-nav-label="Dashboard"]').count(),0);assert.equal(await p.locator('.article-create').count(),1);assert.equal(await p.locator('.kpi').count(),3);assert.equal(await p.locator('[data-nav-label="Artikel & Blog"]').evaluate(e=>e.classList.contains('active')),true);await p.goto(base+'/admin');await p.waitForURL(base+'/admin/content/article');await p.locator('.article-create').click();await p.waitForURL(base+'/admin/content/article/new');await p.locator('.tiptap').waitFor();await p.locator('#title').fill('Audit Rich Editor');await p.locator('#focus_keyword').fill('umroh pertama');assert.equal(await p.locator('#slug').inputValue(),'audit-rich-editor');const edit=p.locator('.tiptap');await edit.click();await edit.pressSequentially('Panduan Umroh');await p.locator('[data-rich=h2]').click();await edit.press('End');await edit.press('Enter');await edit.pressSequentially('Isi artikel dengan format.');await p.locator('[data-rich=table]').click();assert.ok(await edit.locator('table').isVisible());await p.locator('[data-rich=addRow]').click();assert.equal(await edit.locator('tr').count(),4);
